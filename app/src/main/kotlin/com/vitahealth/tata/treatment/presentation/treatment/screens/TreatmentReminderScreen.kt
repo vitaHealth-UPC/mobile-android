@@ -64,7 +64,7 @@ fun TreatmentReminderScreen(
             fontWeight = FontWeight.Bold,
         )
         Text(
-            text = "Cuidador · " + state.olderAdultName,
+            text = "Para " + state.olderAdultName,
             style = MaterialTheme.typography.bodySmall,
             color = tataMutedColor(),
             modifier = Modifier.padding(top = 4.dp),
@@ -81,13 +81,13 @@ fun TreatmentReminderScreen(
                 modifier = Modifier.padding(top = 4.dp),
             )
             Text(
-                text = state.dosage + " · " + state.frequency,
+                text = state.dosage + ", " + state.frequency,
                 color = tataMutedColor(),
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(top = 4.dp),
             )
             Text(
-                text = "Horarios: " + state.scheduleText.replace(",", " · "),
+                text = "Horarios: " + state.scheduleText.replace(",", ", ").replace(",  ", ", "),
                 color = tataMutedColor(),
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(top = 4.dp),

@@ -120,7 +120,7 @@ class TreatmentWizardDarkFlowTest {
         render(true) {
             TreatmentScheduleInstructionsScreen(schedule, {}, {}, {})
         }
-        compose.onNodeWithText("Horarios (HH:mm)").assertIsDisplayed()
+        compose.onNodeWithText("Horarios").assertIsDisplayed()
         capture("schedule-dark", true)
     }
 

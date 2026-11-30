@@ -68,6 +68,19 @@ internal class IdentityDependencies(
 
     val linkSocialIdentity = LinkSocialIdentityCommandHandler(sessionAccessRepository)
 
+    /** The code is the credential, so the public client is used for the redemption. */
+    val adultCodeAccessViewModelFactory =
+        com.vitahealth.tata.identity.presentation.access.AdultCodeAccessViewModel.Factory(
+            com.vitahealth.tata.identity.infrastructure.remote.RemoteAdultAccessCodeRedemption(
+                ApiClientFactory.create(baseUrl) { null }
+                    .create(
+                        com.vitahealth.tata.identity.infrastructure.remote.AdultAccessCodeApi::class
+                            .java
+                    ),
+                sessions,
+            )
+        )
+
     /** Uses the same authentication adapter for access and sign-out. */
     val sessionAccessViewModelFactory =
         SessionAccessViewModel.Factory(

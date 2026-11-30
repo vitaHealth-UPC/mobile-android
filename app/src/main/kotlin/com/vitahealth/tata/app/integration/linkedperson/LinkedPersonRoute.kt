@@ -317,7 +317,7 @@ fun LinkedPersonScreen(
                         Text(
                             active.size.toString() +
                                 " tratamientos activos" +
-                                if (paused > 0) " · $paused pausados" else "",
+                                if (paused > 0) ", $paused pausados" else "",
                             fontSize = 11.sp,
                             color = tataMutedColor(),
                         )

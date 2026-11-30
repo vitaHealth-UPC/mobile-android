@@ -1,6 +1,16 @@
 package com.vitahealth.tata.treatment.presentation.treatment.screens
 
+import android.app.TimePickerDialog
+import android.content.Context
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,10 +30,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.vitahealth.tata.shared.presentation.designsystem.components.TataButton
+import com.vitahealth.tata.shared.presentation.designsystem.components.TataButtonStyle
 import com.vitahealth.tata.shared.presentation.designsystem.components.TataCard
 import com.vitahealth.tata.shared.presentation.designsystem.components.TataFormField
 import com.vitahealth.tata.shared.presentation.designsystem.theme.tataAccentColor
@@ -39,6 +51,7 @@ import com.vitahealth.tata.shared.presentation.designsystem.theme.tataMutedColor
 import com.vitahealth.tata.shared.presentation.designsystem.theme.tataTextColor
 import com.vitahealth.tata.shared.presentation.designsystem.theme.tataTonalColor
 import com.vitahealth.tata.treatment.presentation.treatment.viewmodel.TreatmentScheduleInstructionsUiState
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 @Composable
@@ -48,7 +61,12 @@ fun TreatmentScheduleInstructionsScreen(
     onInstructionsChange: (String) -> Unit,
     onContinue: () -> Unit,
     modifier: Modifier = Modifier,
+    onReferenceTimeChange: (LocalTime) -> Unit = {},
+    onEditPrescribedTimes: () -> Unit = {},
+    onAddTime: (LocalTime) -> Unit = {},
+    onRemoveTime: (LocalTime) -> Unit = {},
 ) {
+    val context = LocalContext.current
     Column(
         modifier =
             modifier
@@ -65,7 +83,7 @@ fun TreatmentScheduleInstructionsScreen(
             fontWeight = FontWeight.Bold,
         )
         Text(
-            text = "Cuidador · " + state.olderAdultName,
+            text = "Para " + state.olderAdultName,
             style = MaterialTheme.typography.bodySmall,
             color = tataMutedColor(),
             modifier = Modifier.padding(top = 4.dp),
@@ -82,26 +100,77 @@ fun TreatmentScheduleInstructionsScreen(
                 modifier = Modifier.padding(top = 4.dp),
             )
             Text(
-                text = "Dosis: " + state.dosage + " · Frecuencia: " + state.frequency,
+                text = "Dosis: " + state.dosage + ". Frecuencia: " + state.effectiveFrequency,
                 color = tataMutedColor(),
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(top = 4.dp),
             )
         }
 
-        TataFormField(
-            label = "Horarios (HH:mm)",
-            value = state.scheduleText,
-            onValueChange = onScheduleChange,
-            placeholder = "Ej. 08:00, 13:00, 20:00",
-            modifier = Modifier.padding(top = 18.dp),
-        )
-        Text(
-            text = "Puedes registrar uno o varios horarios separados por coma.",
-            color = tataMutedColor(),
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.padding(top = 6.dp),
-        )
+        val hours = state.cycleHours
+        if (hours != null) {
+            val reference = state.referenceTime ?: LocalTime.of(8, 0)
+            Text(
+                text = "Hora de referencia",
+                color = tataTextColor(),
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(top = 18.dp),
+            )
+            TataButton(
+                text = reference.format(HourMinute),
+                onClick = {
+                    pickScheduleTime(context, reference) { onReferenceTimeChange(it) }
+                },
+                style = TataButtonStyle.Secondary,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+            Text(
+                text =
+                    if (hours == 24) "La toma diaria será a esta hora."
+                    else
+                        "Elige una hora de referencia. El intervalo calcula las demás tomas, incluso de madrugada.",
+                color = tataMutedColor(),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+            ScheduleTimes(state.times, removable = false, onRemove = {})
+            if (hours != 24) {
+                TextButton(
+                    onClick = onEditPrescribedTimes,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(
+                        "Editar horarios según la receta",
+                        color = tataAccentColor(TataNavy),
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+        } else {
+            Text(
+                text = "Horarios",
+                color = tataTextColor(),
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(top = 18.dp),
+            )
+            Text(
+                text = "Agrega cada horario indicado en la receta. Necesitas al menos uno.",
+                color = tataMutedColor(),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+            ScheduleTimes(state.times, removable = true, onRemove = onRemoveTime)
+            TataButton(
+                text = "Agregar horario",
+                onClick = {
+                    pickScheduleTime(context, state.times.lastOrNull() ?: LocalTime.of(8, 0)) {
+                        onAddTime(it)
+                    }
+                },
+                style = TataButtonStyle.Secondary,
+                modifier = Modifier.padding(top = 10.dp),
+            )
+        }
         TataFormField(
             label = "Indicaciones",
             value = state.instructions,
@@ -119,7 +188,7 @@ fun TreatmentScheduleInstructionsScreen(
                 )
                 Text(
                     text =
-                        validated.schedule.times.joinToString(" · ") {
+                        validated.schedule.times.joinToString(", ") {
                             it.format(DateTimeFormatter.ofPattern("HH:mm"))
                         },
                     color = tataMutedColor(),
@@ -199,4 +268,51 @@ private fun ScheduleProgress(modifier: Modifier = Modifier) {
             }
         }
     }
+}
+
+private val HourMinute: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ScheduleTimes(
+    times: List<LocalTime>,
+    removable: Boolean,
+    onRemove: (LocalTime) -> Unit,
+) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+    ) {
+        times.forEach { time ->
+            val label = time.format(HourMinute)
+            InputChip(
+                selected = false,
+                onClick = { if (removable) onRemove(time) },
+                label = { Text(label, fontWeight = FontWeight.SemiBold) },
+                trailingIcon =
+                    if (removable) {
+                        {
+                            Icon(
+                                Icons.Filled.Close,
+                                contentDescription = "Quitar hora $label",
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    } else null,
+                modifier = Modifier.heightIn(min = 40.dp),
+            )
+        }
+    }
+}
+
+private fun pickScheduleTime(context: Context, initial: LocalTime, onPicked: (LocalTime) -> Unit) {
+    TimePickerDialog(
+            context,
+            { _, hour, minute -> onPicked(LocalTime.of(hour, minute)) },
+            initial.hour,
+            initial.minute,
+            true,
+        )
+        .show()
 }

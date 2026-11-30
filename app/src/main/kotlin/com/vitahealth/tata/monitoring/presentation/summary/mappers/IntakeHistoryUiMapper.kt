@@ -18,5 +18,5 @@ internal fun IntakeHistoryEntry.toHistoryRow(
             IntakeHistoryOutcome.OMITTED -> "Omitida"
         }
     val time = scheduledAt.atZone(zone).format(DateTimeFormatter.ofPattern("d MMM, h:mm a", locale))
-    return "$medicationName · $label\n$time"
+    return "$medicationName, $label\n$time"
 }

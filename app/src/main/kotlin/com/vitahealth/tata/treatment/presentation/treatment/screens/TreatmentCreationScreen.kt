@@ -70,7 +70,7 @@ fun TreatmentCreationScreen(
             fontWeight = FontWeight.Bold,
         )
         Text(
-            text = "Cuidador · " + state.olderAdultName,
+            text = "Para " + state.olderAdultName,
             style = MaterialTheme.typography.bodySmall,
             color = tataMutedColor(),
             modifier = Modifier.padding(top = 4.dp),
@@ -162,7 +162,7 @@ fun TreatmentCreationScreen(
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
-                    text = treatment.name + " · Borrador",
+                    text = treatment.name + " (borrador)",
                     color = tataMutedColor(),
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(top = 4.dp),

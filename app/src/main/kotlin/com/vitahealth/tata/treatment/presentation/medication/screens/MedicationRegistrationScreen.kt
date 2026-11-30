@@ -98,7 +98,7 @@ fun MedicationRegistrationScreen(
             )
         }
         Text(
-            text = "Cuidador · Paso 1 de 4",
+            text = "Paso 1 de 4",
             style =
                 MaterialTheme.typography.bodySmall.copy(
                     fontFamily = FontFamily(Font(R.font.tata_inter)),
@@ -200,7 +200,7 @@ fun MedicationRegistrationScreen(
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
-                    text = medication.name + " · " + medication.presentation,
+                    text = medication.name + " " + medication.presentation,
                     color = tataMutedColor(),
                     style =
                         MaterialTheme.typography.bodySmall.copy(

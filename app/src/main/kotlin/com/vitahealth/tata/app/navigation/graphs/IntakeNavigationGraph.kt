@@ -10,6 +10,7 @@ import com.vitahealth.tata.app.di.AppContainer
 import com.vitahealth.tata.app.navigation.destinations.RootDestination
 import com.vitahealth.tata.app.navigation.openAdultDestination
 import com.vitahealth.tata.app.shell.FollowOmissionPush
+import com.vitahealth.tata.carelink.presentation.consent.AdultCareAccountSection
 import com.vitahealth.tata.carelink.presentation.consent.ConsentWithdrawalAction
 import com.vitahealth.tata.intake.presentation.agenda.IntakeAgendaRoute
 import com.vitahealth.tata.intake.presentation.detail.DoseDetailRoute
@@ -56,11 +57,20 @@ internal fun NavGraphBuilder.intakeDestinations(
                     olderAdultName = olderAdultName,
                 ),
             accountActions = {
-                ConsentWithdrawalAction(container.consentWithdrawalFactory(olderAdultId)) {
+                val leave = {
                     navController.navigate(RootDestination.SessionAccess.route) {
                         popUpTo(navController.graph.id) { inclusive = true }
                     }
                 }
+                AdultCareAccountSection(
+                    factory = container.adultCareAccountFactory(olderAdultId),
+                    consent = {
+                        ConsentWithdrawalAction(container.consentWithdrawalFactory(olderAdultId)) {
+                            leave()
+                        }
+                    },
+                    onRemoved = { leave() },
+                )
             },
             onOpenVoice = {
                 navController.navigate(RootDestination.VoiceConfirmation.createRoute(it))

@@ -164,7 +164,7 @@ class TreatmentManagementNavigationTest {
                 TataTheme {
                     nav = rememberNavController()
                     NavHost(nav, startDestination = "detail") {
-                        composable("profiles") { Text("Personas vinculadas") }
+                        composable("profiles") { Text("Tus familiares") }
                         composable("detail") {
                             TreatmentDetailRoute(
                                 TreatmentDetailViewModel.Factory(
@@ -279,9 +279,9 @@ class TreatmentManagementNavigationTest {
             .performScrollTo()
             .assertIsDisplayed()
         compose.onNodeWithText("92%").assertIsDisplayed()
-        compose.onNodeWithText("Desactivar medicamento").performScrollTo()
+        compose.onNodeWithText("Retirar medicamento").performScrollTo()
         capture("treatment24-bottom")
-        compose.onNodeWithText("Desactivar medicamento").performClick()
+        compose.onNodeWithText("Retirar medicamento").performClick()
         compose.runOnIdle { assertEquals(1, medicationManagementRequests) }
         compose.onNodeWithText("Persona").assertIsDisplayed().assertIsSelected()
         compose.onNodeWithText("Alertas").assertIsDisplayed().performClick()
@@ -311,7 +311,7 @@ class TreatmentManagementNavigationTest {
         compose.onNodeWithText("Volver al detalle").assertExists()
         compose.onNodeWithText("Pausar").assertDoesNotExist()
         compose.onNodeWithText("Editar pauta").assertDoesNotExist()
-        compose.onNodeWithText("Desactivar medicamento").assertDoesNotExist()
+        compose.onNodeWithText("Retirar medicamento").assertDoesNotExist()
         compose.onNodeWithText("Losartán 50 mg").assertDoesNotExist()
         Espresso.pressBack()
         compose.onNodeWithText("Acceso restringido").assertExists()
@@ -326,7 +326,7 @@ class TreatmentManagementNavigationTest {
         compose.onNodeWithText("Volver a Persona vinculada").assertIsDisplayed()
         capture("treatment45-restricted")
         compose.onNodeWithText("Volver a Persona vinculada").performClick()
-        compose.onNodeWithText("Personas vinculadas").assertIsDisplayed()
+        compose.onNodeWithText("Tus familiares").assertIsDisplayed()
         compose.runOnIdle { assertEquals("profiles", nav.currentDestination?.route) }
     }
 

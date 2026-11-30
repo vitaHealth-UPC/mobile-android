@@ -9,6 +9,7 @@ import com.vitahealth.tata.BuildConfig
 import com.vitahealth.tata.app.di.AppContainer
 import com.vitahealth.tata.app.navigation.destinations.RootDestination
 import com.vitahealth.tata.identity.infrastructure.external.rememberPublicContactAction
+import com.vitahealth.tata.identity.presentation.access.AdultCodeAccessRoute
 import com.vitahealth.tata.identity.presentation.access.PinAccessRoute
 import com.vitahealth.tata.identity.presentation.access.SessionAccessRoute
 import com.vitahealth.tata.identity.presentation.landing.LandingPlansRoute
@@ -51,6 +52,13 @@ internal fun NavGraphBuilder.identityDestinations(
                     popUpTo(RootDestination.Onboarding.route) { inclusive = true }
                 }
             },
+            onAdultAccess = {
+                container.completeOnboarding()
+                navController.navigate(RootDestination.SessionAccess.route) {
+                    popUpTo(RootDestination.Onboarding.route) { inclusive = true }
+                }
+                navController.navigate(RootDestination.AdultCodeAccess.route)
+            },
         )
     }
 
@@ -83,6 +91,25 @@ internal fun NavGraphBuilder.identityDestinations(
                 }
             },
             showPin = profile != null,
+            onAdultAccess = { navController.navigate(RootDestination.AdultCodeAccess.route) },
+        )
+    }
+    composable(RootDestination.AdultCodeAccess.route) {
+        AdultCodeAccessRoute(
+            factory = container.adultCodeAccessViewModelFactory,
+            onGranted = { grant ->
+                container.rememberedAdultProfiles.remember(grant.olderAdultId, grant.olderAdultName)
+                navController.navigate(
+                    RootDestination.PinAccess.createRoute(
+                        grant.olderAdultId,
+                        grant.olderAdultName,
+                        setup = !grant.pinRegistered,
+                    )
+                ) {
+                    popUpTo(RootDestination.AdultCodeAccess.route) { inclusive = true }
+                }
+            },
+            onBack = { navController.popBackStack() },
         )
     }
     composable(

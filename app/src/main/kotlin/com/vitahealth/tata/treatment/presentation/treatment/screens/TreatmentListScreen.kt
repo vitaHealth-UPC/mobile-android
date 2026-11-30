@@ -90,7 +90,7 @@ fun TreatmentListScreen(
                 treatment.dose?.let { Text(it, color = tataTextColor()) }
                 if (treatment.scheduledTimes.isNotEmpty())
                     Text(
-                        treatment.scheduledTimes.joinToString(" · "),
+                        treatment.scheduledTimes.joinToString(", "),
                         fontSize = 12.sp,
                         color = tataMutedColor(),
                     )

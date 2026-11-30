@@ -12,6 +12,7 @@ data class MedicationManagementUiState(
     val loadFailed: Boolean = false,
     val draft: MedicationDraft? = null,
     val deactivating: Medication? = null,
+    val deleting: Medication? = null,
     val isSaving: Boolean = false,
     val message: MedicationManagementMessage? = null,
 ) {
@@ -19,5 +20,7 @@ data class MedicationManagementUiState(
         get() =
             message != null &&
                 message != MedicationManagementMessage.Updated &&
-                message != MedicationManagementMessage.Deactivated
+                message != MedicationManagementMessage.Deactivated &&
+                message != MedicationManagementMessage.Reactivated &&
+                message != MedicationManagementMessage.Deleted
 }

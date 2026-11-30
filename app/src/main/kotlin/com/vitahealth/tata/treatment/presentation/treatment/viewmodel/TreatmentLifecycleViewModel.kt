@@ -89,7 +89,7 @@ class TreatmentLifecycleViewModel(
                                     ?.let { medication ->
                                         listOf(medication.name, medication.presentation)
                                             .filter(String::isNotBlank)
-                                            .joinToString(" · ")
+                                            .joinToString(" ")
                                     } ?: it.medicationLabel,
                         )
                     }
@@ -192,7 +192,7 @@ class TreatmentLifecycleViewModel(
                     activeMedicationCount =
                         entries?.count { it.active } ?: it.activeMedicationCount,
                     medicationLabel =
-                        medication?.let { value -> "${value.name} · ${value.presentation}" }
+                        medication?.let { value -> "${value.name} ${value.presentation}" }
                             ?: it.medicationLabel,
                     treatmentName = detail.name,
                     dosage = detail.dose,

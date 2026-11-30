@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -74,6 +75,7 @@ fun SessionAccessScreen(
     onGoogle: (() -> Unit)? = null,
     onFacebook: (() -> Unit)? = null,
     socialBusy: Boolean = false,
+    onAdultAccess: (() -> Unit)? = null,
 ) {
     var information by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
@@ -206,14 +208,14 @@ fun SessionAccessScreen(
                 LoginText("Crear cuenta", 13, TataNavy, FontWeight.SemiBold)
             }
         }
-        if (showPin)
-            TextButton(
-                onClick = onPin,
-                enabled = !state.busy,
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-            ) {
-                LoginText("Ingresar con PIN", 13, TataNavy, FontWeight.SemiBold)
-            }
+        // Secondary entries share one rounded outline so they read as a family, below the
+        // primary sign-in, without adding another fill colour to the palette.
+        if (showPin || onAdultAccess != null) Spacer(Modifier.height(8.dp))
+        if (showPin) SecondaryAccessButton("Ingresar con PIN", onPin, !state.busy)
+        onAdultAccess?.let {
+            if (showPin) Spacer(Modifier.height(12.dp))
+            SecondaryAccessButton("Soy adulto mayor", it, !state.busy)
+        }
     }
     information?.let { selection ->
         AlertDialog(
@@ -229,6 +231,23 @@ fun SessionAccessScreen(
             },
             confirmButton = { TextButton(onClick = { information = null }) { Text("Entendido") } },
         )
+    }
+}
+
+/** Full-width pill outline shared by the PIN and older-adult entries; grows with text size. */
+@Composable
+internal fun SecondaryAccessButton(text: String, onClick: () -> Unit, enabled: Boolean) {
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = CircleShape,
+        color = Color.White,
+        border = BorderStroke(1.5.dp, TataNavy),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+    ) {
+        Box(Modifier.padding(horizontal = 20.dp, vertical = 14.dp), contentAlignment = Alignment.Center) {
+            LoginText(text, 15, TataNavy, FontWeight.SemiBold)
+        }
     }
 }
 

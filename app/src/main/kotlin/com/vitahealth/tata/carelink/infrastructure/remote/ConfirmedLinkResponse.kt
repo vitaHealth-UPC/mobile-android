@@ -6,4 +6,6 @@ data class ConfirmedLinkResponse(
     val olderAdultId: String,
     val olderAdultName: String,
     val confirmedAt: String? = null,
+    /** True while the adult has an active session on their own phone. */
+    val adultSignedIn: Boolean? = null,
 )

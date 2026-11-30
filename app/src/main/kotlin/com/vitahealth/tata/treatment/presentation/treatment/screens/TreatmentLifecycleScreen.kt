@@ -242,7 +242,7 @@ private fun ManageTreatment(
             modifier = Modifier.padding(top = 14.dp),
         )
         Text(
-            "${state.dosage}, ${state.frequency}, ${state.scheduleText.replace(",", " · ")}",
+            "${state.dosage}, ${state.frequency}, ${state.scheduleText.replace(",", ", ").replace(",  ", ", ")}",
             color = tataMutedColor(),
             fontSize = 12.sp,
             lineHeight = 16.sp,
@@ -341,8 +341,8 @@ private fun ManageTreatment(
             modifier = Modifier.padding(top = 8.dp),
         ) {
             Text(
-                if (state.medicationInactive) "Medicamento desactivado"
-                else "Desactivar medicamento",
+                if (state.medicationInactive) "Medicamento retirado"
+                else "Retirar medicamento",
                 fontSize = 12.sp,
                 color =
                     if (LocalTataAccessibility.current.darkTheme) MaterialTheme.colorScheme.error

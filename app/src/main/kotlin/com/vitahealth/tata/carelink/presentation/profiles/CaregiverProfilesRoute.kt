@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vitahealth.tata.carelink.application.readmodels.LinkedAdult
 import com.vitahealth.tata.carelink.application.readmodels.ProfileLinkingCode
 import com.vitahealth.tata.carelink.presentation.profiles.screens.CaregiverProfilesScreen
+import com.vitahealth.tata.carelink.presentation.profiles.screens.ProfilesRelationshipActions
 import com.vitahealth.tata.carelink.presentation.profiles.viewmodel.CaregiverProfilesViewModel
 
 @Composable
@@ -42,5 +43,20 @@ fun CaregiverProfilesRoute(
         onAdultConsent,
         onSignOut,
         onLinkSocial,
+        relationships =
+            if (vm.supportsRelationships)
+                ProfilesRelationshipActions(
+                    onEndRequest = vm::requestEnd,
+                    onEndCancel = vm::cancelEnd,
+                    onEndConfirm = vm::confirmEnd,
+                    onAdultAccessCode = vm::issueAdultAccessCode,
+                    onInviteCaregiver = vm::inviteCaregiver,
+                    onDismissIssued = vm::dismissIssued,
+                    onShowJoin = vm::showJoin,
+                    onJoinCode = vm::joinCode,
+                    onSubmitJoin = vm::submitJoin,
+                    onCancelJoin = vm::cancelJoin,
+                )
+            else null,
     )
 }

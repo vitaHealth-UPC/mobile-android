@@ -1,5 +1,17 @@
 package com.vitahealth.tata.treatment.presentation.treatment.screens
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.vitahealth.tata.treatment.domain.model.valueobjects.RegimenCycle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,7 +76,7 @@ fun TreatmentDoseFrequencyScreen(
             fontWeight = FontWeight.Bold,
         )
         Text(
-            text = "Cuidador · " + state.olderAdultName,
+            text = "Para " + state.olderAdultName,
             style = MaterialTheme.typography.bodySmall,
             color = tataMutedColor(),
             modifier = Modifier.padding(top = 4.dp),
@@ -89,11 +101,9 @@ fun TreatmentDoseFrequencyScreen(
             placeholder = "Ej. 1 comprimido",
             modifier = Modifier.padding(top = 18.dp),
         )
-        TataFormField(
-            label = "Frecuencia",
-            value = state.frequency,
-            onValueChange = onFrequencyChange,
-            placeholder = "Ej. Cada día",
+        FrequencyPicker(
+            selected = state.frequency,
+            onSelected = onFrequencyChange,
             modifier = Modifier.padding(top = 14.dp),
         )
 
@@ -157,5 +167,70 @@ private fun DoseFrequencyProgress(modifier: Modifier = Modifier) {
                 )
             }
         }
+    }
+}
+
+/** Only backend-supported frequencies can be chosen, so no free-text label is rejected later. */
+@Composable
+private fun FrequencyPicker(
+    selected: String,
+    onSelected: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Column(modifier.fillMaxWidth()) {
+        Text(
+            text = "Frecuencia",
+            color = tataTextColor(),
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Box {
+            Surface(
+                onClick = { expanded = true },
+                shape = RoundedCornerShape(14.dp),
+                color = tataCardColor(),
+                border = BorderStroke(1.dp, tataTonalColor(TataBorder)),
+                modifier =
+                    Modifier.fillMaxWidth().padding(top = 6.dp).heightIn(min = 52.dp).semantics {
+                        contentDescription = "Frecuencia: " + selected.ifBlank { "sin elegir" }
+                    },
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                ) {
+                    Text(
+                        text = selected.ifBlank { "Selecciona la frecuencia" },
+                        color = if (selected.isBlank()) tataMutedColor() else tataTextColor(),
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(text = "\u25BE", color = tataMutedColor())
+                }
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                RegimenCycle.options.forEach { option ->
+                    DropdownMenuItem(
+                        text = { Text(option) },
+                        onClick = {
+                            expanded = false
+                            onSelected(option)
+                        },
+                    )
+                }
+            }
+        }
+        Text(
+            text =
+                when {
+                    RegimenCycle.cycleHours(selected) != null ->
+                        "En el siguiente paso eliges la hora de referencia y se calculan las tomas."
+                    selected.isNotBlank() -> "En el siguiente paso agregas los horarios de la receta."
+                    else -> ""
+                },
+            color = tataMutedColor(),
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(top = 6.dp),
+        )
     }
 }

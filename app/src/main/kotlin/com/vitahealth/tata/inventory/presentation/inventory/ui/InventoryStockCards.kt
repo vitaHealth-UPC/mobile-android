@@ -46,7 +46,7 @@ import java.util.Locale
 
 private val AvailableGreen = Color(0xFF2E754A)
 
-private val batchDateFormatter: DateTimeFormatter =
+internal val batchDateFormatter: DateTimeFormatter =
     DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
         .withLocale(Locale.forLanguageTag("es-419"))
         .withZone(ZoneId.systemDefault())
@@ -118,7 +118,9 @@ internal fun StockCard(state: InventoryUiState.Ready) {
                     FontWeight.SemiBold,
                 )
                 Spacer(Modifier.height(8.dp))
-                // Decorative ring from the mockup; both stock and day estimate come from the API.
+                // Both values come from the API: estimated days when the server can project
+                // coverage, otherwise the units left, so registered stock never reads as empty.
+                val days = stock.daysRemaining
                 Box(
                     Modifier.size(78.dp).border(9.dp, Color(0xFFE1AE4B), CircleShape),
                     contentAlignment = Alignment.Center,
@@ -129,12 +131,19 @@ internal fun StockCard(state: InventoryUiState.Ready) {
                         verticalArrangement = Arrangement.Center,
                     ) {
                         InventoryText(
-                            stock.daysRemaining?.toString() ?: "—",
-                            20,
+                            (days ?: stock.remainingStock).toString(),
+                            if ((days ?: stock.remainingStock) > 999) 15 else 20,
                             tataAccentColor(TataDeepNavy),
                             FontWeight.Bold,
                         )
-                        InventoryText(stringResource(R.string.inventory_days_short), 9, tataMutedColor())
+                        InventoryText(
+                            stringResource(
+                                if (days != null) R.string.inventory_days_short
+                                else R.string.inventory_units_short
+                            ),
+                            9,
+                            tataMutedColor(),
+                        )
                     }
                 }
             }

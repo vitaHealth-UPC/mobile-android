@@ -104,7 +104,7 @@ internal fun LoadedState(
         DetailRow("Frecuencia", detail.frequency ?: "Sin configurar")
         DetailRow(
             "Horarios",
-            detail.scheduledTimes.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+            detail.scheduledTimes.takeIf { it.isNotEmpty() }?.joinToString(", ")
                 ?: "Sin configurar",
         )
         DetailRow("Indicaciones", detail.instructions.ifBlank { "Sin indicaciones adicionales" })

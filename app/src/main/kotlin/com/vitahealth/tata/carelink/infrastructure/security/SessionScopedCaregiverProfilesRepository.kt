@@ -2,6 +2,7 @@ package com.vitahealth.tata.carelink.infrastructure.security
 
 import com.vitahealth.tata.carelink.application.inputs.NewAdultProfile
 import com.vitahealth.tata.carelink.application.ports.CaregiverProfilesRepository
+import com.vitahealth.tata.carelink.application.readmodels.CareLinkCode
 import com.vitahealth.tata.carelink.application.readmodels.LinkedAdult
 import com.vitahealth.tata.carelink.application.readmodels.ProfileLinkingCode
 import com.vitahealth.tata.shared.application.session.SessionStore
@@ -30,6 +31,22 @@ class SessionScopedCaregiverProfilesRepository(
         caregiverId: String,
         adult: LinkedAdult,
     ): AppResult<ProfileLinkingCode> = scoped(caregiverId) { it.linkingCode(caregiverId, adult) }
+
+    override suspend fun endLink(caregiverId: String, adult: LinkedAdult): AppResult<Unit> =
+        scoped(caregiverId) { it.endLink(caregiverId, adult) }
+
+    override suspend fun adultAccessCode(
+        caregiverId: String,
+        adult: LinkedAdult,
+    ): AppResult<CareLinkCode> = scoped(caregiverId) { it.adultAccessCode(caregiverId, adult) }
+
+    override suspend fun caregiverInvitation(
+        caregiverId: String,
+        adult: LinkedAdult,
+    ): AppResult<CareLinkCode> = scoped(caregiverId) { it.caregiverInvitation(caregiverId, adult) }
+
+    override suspend fun joinAsCaregiver(caregiverId: String, code: String): AppResult<Unit> =
+        scoped(caregiverId) { it.joinAsCaregiver(caregiverId, code) }
 
     private suspend fun <T> scoped(
         caregiverId: String,

@@ -43,6 +43,7 @@ class AppContainer(context: Context, private val baseUrl: String = BuildConfig.A
     val socialCredentials =
         com.vitahealth.tata.identity.infrastructure.social.FirebaseSocialCredentialLauncher(applicationContext)
     val sessionAccessViewModelFactory = identity.sessionAccessViewModelFactory
+    val adultCodeAccessViewModelFactory = identity.adultCodeAccessViewModelFactory
     val caregiverRegistrationViewModelFactory = identity.caregiverRegistrationViewModelFactory
     val landingPlansViewModelFactory = identity.landingPlansViewModelFactory
 
@@ -58,6 +59,20 @@ class AppContainer(context: Context, private val baseUrl: String = BuildConfig.A
         }
         return identity.signOut()
     }
+
+    /** Removing the account also leaves this phone, exactly like a consent withdrawal. */
+    fun adultCareAccountFactory(adultId: String) =
+        com.vitahealth.tata.carelink.presentation.consent.AdultCareAccountViewModel.Factory(
+            adultId,
+            com.vitahealth.tata.carelink.infrastructure.remote.AuthorizedAdultCareAccount(
+                sessions,
+                baseUrl,
+            ),
+            afterRemoval = {
+                omission.beforeSignOut()
+                identity.signOut()
+            },
+        )
 
     fun consentWithdrawalFactory(adultId: String) =
         ConsentWithdrawalViewModel.Factory(

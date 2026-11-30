@@ -73,6 +73,10 @@ fun MedicationManagementScreen(
     onDeactivateCancel: () -> Unit,
     onDeactivateConfirm: () -> Unit,
     modifier: Modifier = Modifier,
+    onReactivate: ((Medication) -> Unit)? = null,
+    onDeleteRequest: ((Medication) -> Unit)? = null,
+    onDeleteCancel: () -> Unit = {},
+    onDeleteConfirm: () -> Unit = {},
 ) {
     Column(
         modifier =
@@ -84,6 +88,12 @@ fun MedicationManagementScreen(
     ) {
         Header(olderAdultName = state.olderAdultName, onBack = onBack)
         Spacer(Modifier.height(16.dp))
+        if (!state.isLoading && !state.loadFailed && !state.accessDenied) {
+            state.message?.let {
+                Banner(it, state.messageIsError)
+                Spacer(Modifier.height(14.dp))
+            }
+        }
 
         when {
             state.isLoading ->
@@ -109,21 +119,38 @@ fun MedicationManagementScreen(
                         )
                     }
                 }
-                state.medications.forEach { medication ->
-                    val draft = state.draft?.takeIf { it.medicationId == medication.id }
-                    MedicationCard(
-                        medication = medication,
-                        draft = draft,
-                        enabled = !state.isSaving,
-                        onEdit = { onEdit(medication) },
-                        onDraftNameChange = onDraftNameChange,
-                        onDraftPresentationChange = onDraftPresentationChange,
-                        onCancelEdit = onCancelEdit,
-                        onSaveEdit = onSaveEdit,
-                        onDeactivate = { onDeactivateRequest(medication) },
+                val (active, retired) = state.medications.partition { it.active }
+                listOf(
+                        R.string.medications_section_active to active,
+                        R.string.medications_section_retired to retired,
                     )
-                    Spacer(Modifier.height(14.dp))
-                }
+                    .filter { it.second.isNotEmpty() }
+                    .forEach { (title, medications) ->
+                        Text(
+                            text = stringResource(title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = tataMutedColor(),
+                            modifier = Modifier.padding(bottom = 8.dp),
+                        )
+                        medications.forEach { medication ->
+                            val draft = state.draft?.takeIf { it.medicationId == medication.id }
+                            MedicationCard(
+                                medication = medication,
+                                draft = draft,
+                                enabled = !state.isSaving,
+                                onEdit = { onEdit(medication) },
+                                onDraftNameChange = onDraftNameChange,
+                                onDraftPresentationChange = onDraftPresentationChange,
+                                onCancelEdit = onCancelEdit,
+                                onSaveEdit = onSaveEdit,
+                                onDeactivate = { onDeactivateRequest(medication) },
+                                onReactivate = onReactivate?.let { { it(medication) } },
+                                onDelete = onDeleteRequest?.let { { it(medication) } },
+                            )
+                            Spacer(Modifier.height(14.dp))
+                        }
+                    }
 
                 TataCard(Modifier.fillMaxWidth(), TataWarningSurface) {
                     Text(
@@ -145,12 +172,26 @@ fun MedicationManagementScreen(
                     onClick = onAddMedication,
                     style = TataButtonStyle.Secondary,
                 )
-                state.message?.let {
-                    Spacer(Modifier.height(16.dp))
-                    Banner(it, state.messageIsError)
-                }
             }
         }
+    }
+
+    state.deleting?.let { medication ->
+        AlertDialog(
+            onDismissRequest = onDeleteCancel,
+            title = { Text(stringResource(R.string.medications_delete_title, medication.name)) },
+            text = { Text(stringResource(R.string.medications_delete_body)) },
+            confirmButton = {
+                TextButton(onClick = onDeleteConfirm) {
+                    Text(stringResource(R.string.medications_delete_confirm), color = TataError)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDeleteCancel) {
+                    Text(stringResource(R.string.medications_cancel))
+                }
+            },
+        )
     }
 
     state.deactivating?.let { medication ->

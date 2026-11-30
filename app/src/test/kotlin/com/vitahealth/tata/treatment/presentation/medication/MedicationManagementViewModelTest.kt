@@ -118,7 +118,17 @@ class MedicationManagementViewModelTest {
             listMedications = ListMedicationsQueryHandler(repository),
             updateMedication = UpdateMedicationCommandHandler(repository),
             deactivateMedication = DeactivateMedicationCommandHandler(repository),
+            reactivateMedication = { _, id ->
+                AppResult.Success(repository.medications.first { it.id == id }.copy(active = true))
+            },
+            deleteMedication = { _, id ->
+                deletions += id
+                deletionResult
+            },
         )
+
+    private val deletions = mutableListOf<String>()
+    private var deletionResult: AppResult<Unit> = AppResult.Success(Unit)
 
     @Test
     fun loadsTheMedicationsWhenItOpens() {
@@ -166,12 +176,66 @@ class MedicationManagementViewModelTest {
     }
 
     @Test
-    fun anInactiveMedicationCannotBeEdited() {
+    fun aRetiredMedicationCanStillBeEdited() {
         val model = viewModel()
 
         model.onEdit(metformin)
 
-        assertNull(model.state.value.draft)
+        assertEquals(
+            MedicationDraft("med-2", "Metformina", "850 mg, comprimido"),
+            model.state.value.draft,
+        )
+    }
+
+    @Test
+    fun deletingAsksForConfirmationAndRemovesTheMedicationAfterTheBackendAccepts() {
+        val model = viewModel()
+        model.onDeleteRequest(metformin)
+        assertEquals(metformin, model.state.value.deleting)
+        assertTrue(deletions.isEmpty())
+
+        model.onDeleteConfirm()
+
+        assertEquals(listOf(metformin.id), deletions)
+        assertEquals(listOf(losartan), model.state.value.medications)
+        assertEquals(MedicationManagementMessage.Deleted, model.state.value.message)
+        assertFalse(model.state.value.messageIsError)
+        assertNull(model.state.value.deleting)
+    }
+
+    @Test
+    fun cancellingTheDeletionKeepsTheCatalog() {
+        val model = viewModel()
+        model.onDeleteRequest(losartan)
+
+        model.onDeleteCancel()
+
+        assertNull(model.state.value.deleting)
+        assertTrue(deletions.isEmpty())
+        assertEquals(2, model.state.value.medications.size)
+    }
+
+    @Test
+    fun aRejectedDeletionKeepsTheMedicationAndExplainsWhy() {
+        val model = viewModel()
+        deletionResult = NotLinked
+        model.onDeleteRequest(losartan)
+
+        model.onDeleteConfirm()
+
+        assertEquals(2, model.state.value.medications.size)
+        assertEquals(MedicationManagementMessage.ErrorDenied, model.state.value.message)
+        assertTrue(model.state.value.messageIsError)
+    }
+
+    @Test
+    fun reactivatingARetiredMedicationMarksItActive() {
+        val model = viewModel()
+
+        model.onReactivate(metformin)
+
+        assertTrue(model.state.value.medications.first { it.id == metformin.id }.active)
+        assertEquals(MedicationManagementMessage.Reactivated, model.state.value.message)
     }
 
     @Test

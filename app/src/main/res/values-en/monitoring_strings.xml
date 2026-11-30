@@ -71,7 +71,7 @@
     <string name="notes_loading">Loading notes…</string>
     <string name="notes_author_you">You</string>
     <string name="notes_author_other">Another caregiver</string>
-    <string name="notes_meta">%1$s · %2$s</string>
+    <string name="notes_meta">%1$s, %2$s</string>
     <string name="notes_error_unknown">We could not load the notes. Try again.</string>
     <string name="note_saved">Note saved</string>
     <string name="note_add_followup">Add follow-up note</string>

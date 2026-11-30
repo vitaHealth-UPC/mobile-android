@@ -37,6 +37,7 @@ import com.vitahealth.tata.shared.presentation.designsystem.components.TataCard
 import com.vitahealth.tata.shared.presentation.designsystem.components.TataFormField
 import com.vitahealth.tata.shared.presentation.designsystem.theme.tataTonalColor
 import com.vitahealth.tata.shared.presentation.designsystem.theme.tataMutedColor
+import com.vitahealth.tata.shared.presentation.designsystem.theme.tataTextColor
 import com.vitahealth.tata.shared.presentation.designsystem.theme.tataAccentColor
 import com.vitahealth.tata.shared.presentation.designsystem.theme.TataErrorSurface
 import com.vitahealth.tata.shared.presentation.designsystem.theme.TataNavy
@@ -61,24 +62,15 @@ internal fun ReadyBody(
     onLotChange: (String) -> Unit,
 ) {
     val quantityFocus = remember { FocusRequester() }
-    var showInitialInfo by remember { mutableStateOf(false) }
     StockCard(state)
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-        TextButton(onClick = { showInitialInfo = true }) {
-            InventoryText(
-                stringResource(R.string.inventory_define_initial),
-                12,
-                tataAccentColor(TataNavy),
-                FontWeight.SemiBold,
-            )
-        }
-    }
-    InventoryAction(
-        stringResource(R.string.inventory_replenishment_section),
-        onClick = { quantityFocus.requestFocus() },
-        enabled = !state.submitting,
-    )
     Spacer(Modifier.height(22.dp))
+    InventoryText(
+        stringResource(R.string.inventory_replenishment_section),
+        15,
+        tataTextColor(),
+        FontWeight.SemiBold,
+    )
+    Spacer(Modifier.height(10.dp))
     InventoryQuantityField(
         label = stringResource(R.string.inventory_quantity_received_label),
         value = state.replenishmentInput,
@@ -104,7 +96,6 @@ internal fun ReadyBody(
         ),
         onSaveReplenishment,
         !state.submitting,
-        secondary = true,
     )
     Spacer(Modifier.height(10.dp))
     if (state.justRegistered) {
@@ -121,7 +112,7 @@ internal fun ReadyBody(
         }
         Spacer(Modifier.height(10.dp))
     }
-    state.stock.lastReplenishment?.let { LastReplenishmentCard(it, state.unit) }
+    MovementsSection(state.stock, state.unit)
     state.replenishmentErrorCode
         ?.takeUnless { it == "INVALID_QUANTITY" }
         ?.let { code ->
@@ -130,17 +121,6 @@ internal fun ReadyBody(
                 InventoryText(stringResource(inventoryErrorMessageRes(code)), 11, inventoryErrorColor())
             }
         }
-    if (showInitialInfo)
-        AlertDialog(
-            onDismissRequest = { showInitialInfo = false },
-            title = { Text(stringResource(R.string.inventory_define_initial)) },
-            text = { Text(stringResource(R.string.inventory_initialized_info)) },
-            confirmButton = {
-                TextButton(onClick = { showInitialInfo = false }) {
-                    Text(stringResource(R.string.inventory_close))
-                }
-            },
-        )
 }
 
 /** Shows the initial-stock form only when the query reports no inventory. */

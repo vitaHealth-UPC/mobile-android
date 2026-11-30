@@ -72,7 +72,7 @@
     <string name="notes_loading">Consultando notas…</string>
     <string name="notes_author_you">Tú</string>
     <string name="notes_author_other">Otro cuidador</string>
-    <string name="notes_meta">%1$s · %2$s</string>
+    <string name="notes_meta">%1$s, %2$s</string>
     <string name="notes_error_unknown">No pudimos consultar las notas. Inténtalo nuevamente.</string>
     <string name="note_saved">Nota guardada</string>
     <string name="note_add_followup">Agregar nota de seguimiento</string>

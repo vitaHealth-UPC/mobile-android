@@ -67,5 +67,9 @@ fun MedicationManagementRoute(
         onDeactivateCancel = viewModel::onDeactivateCancel,
         onDeactivateConfirm = viewModel::onDeactivateConfirm,
         modifier = modifier,
+        onReactivate = if (viewModel.canReactivate) viewModel::onReactivate else null,
+        onDeleteRequest = if (viewModel.canDelete) viewModel::onDeleteRequest else null,
+        onDeleteCancel = viewModel::onDeleteCancel,
+        onDeleteConfirm = viewModel::onDeleteConfirm,
     )
 }

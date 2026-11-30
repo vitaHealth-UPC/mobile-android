@@ -8,13 +8,21 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -91,6 +99,8 @@ internal fun MedicationCard(
     onCancelEdit: () -> Unit,
     onSaveEdit: () -> Unit,
     onDeactivate: () -> Unit,
+    onReactivate: (() -> Unit)? = null,
+    onDelete: (() -> Unit)? = null,
 ) {
     TataCard(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -98,7 +108,7 @@ internal fun MedicationCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f).padding(top = 4.dp)) {
                 Text(
                     text = medication.name,
                     style = MaterialTheme.typography.titleMedium,
@@ -110,18 +120,29 @@ internal fun MedicationCard(
                     style = MaterialTheme.typography.bodyMedium,
                     color = tataMutedColor(),
                 )
+                Text(
+                    text =
+                        stringResource(
+                            if (medication.active) R.string.medications_status_active
+                            else R.string.medications_status_inactive
+                        ),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (medication.active) StatusActive else TataWarning,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
             }
-            Text(
-                text =
-                    stringResource(
-                        if (medication.active) R.string.medications_status_active
-                        else R.string.medications_status_inactive
-                    ),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = if (medication.active) StatusActive else TataWarning,
-                modifier = Modifier.padding(start = 8.dp),
-            )
+            if (draft == null) {
+                MedicationActionsMenu(
+                    medicationName = medication.name,
+                    active = medication.active,
+                    enabled = enabled,
+                    onEdit = onEdit,
+                    onDeactivate = onDeactivate,
+                    onReactivate = onReactivate,
+                    onDelete = onDelete,
+                )
+            }
         }
 
         if (draft != null) {
@@ -152,32 +173,74 @@ internal fun MedicationCard(
                 enabled = enabled,
                 style = TataButtonStyle.Secondary,
             )
-        } else if (medication.active) {
-            Spacer(Modifier.height(12.dp))
-            TataButton(
-                text = stringResource(R.string.medications_edit),
-                onClick = onEdit,
-                enabled = enabled,
-                style = TataButtonStyle.Secondary,
-            )
-            TextButton(
-                onClick = onDeactivate,
-                enabled = enabled,
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.medications_deactivate),
-                    color = TataError,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-        } else {
+        } else if (!medication.active) {
             Text(
                 text = stringResource(R.string.medications_inactive_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = tataMutedColor(),
                 modifier = Modifier.padding(top = 8.dp),
             )
+        }
+    }
+}
+
+/** Every card offers the same actions; retiring and reactivating swap with the status. */
+@Composable
+private fun MedicationActionsMenu(
+    medicationName: String,
+    active: Boolean,
+    enabled: Boolean,
+    onEdit: () -> Unit,
+    onDeactivate: () -> Unit,
+    onReactivate: (() -> Unit)?,
+    onDelete: (() -> Unit)?,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }, enabled = enabled) {
+            Icon(
+                imageVector = Icons.Filled.MoreVert,
+                contentDescription =
+                    stringResource(R.string.medications_actions, medicationName),
+                tint = tataMutedColor(),
+            )
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.medications_edit)) },
+                onClick = {
+                    expanded = false
+                    onEdit()
+                },
+            )
+            if (active) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.medications_deactivate)) },
+                    onClick = {
+                        expanded = false
+                        onDeactivate()
+                    },
+                )
+            } else if (onReactivate != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.medications_reactivate)) },
+                    onClick = {
+                        expanded = false
+                        onReactivate()
+                    },
+                )
+            }
+            if (onDelete != null) {
+                DropdownMenuItem(
+                    text = {
+                        Text(stringResource(R.string.medications_delete), color = TataError)
+                    },
+                    onClick = {
+                        expanded = false
+                        onDelete()
+                    },
+                )
+            }
         }
     }
 }
@@ -210,12 +273,18 @@ internal fun Banner(message: MedicationManagementMessage, isError: Boolean) {
                 R.string.medications_updated_title to R.string.medications_updated_body
             MedicationManagementMessage.Deactivated ->
                 R.string.medications_deactivated_title to R.string.medications_deactivated_body
+            MedicationManagementMessage.Reactivated ->
+                R.string.medications_reactivated_title to R.string.medications_reactivated_body
+            MedicationManagementMessage.Deleted ->
+                R.string.medications_deleted_title to R.string.medications_deleted_body
             MedicationManagementMessage.ErrorRequiredFields ->
                 R.string.medications_error_title to R.string.medications_error_required
             MedicationManagementMessage.ErrorInactive ->
                 R.string.medications_error_title to R.string.medications_error_inactive
             MedicationManagementMessage.ErrorNotFound ->
                 R.string.medications_error_title to R.string.medications_error_not_found
+            MedicationManagementMessage.ErrorDenied ->
+                R.string.medications_error_title to R.string.medications_denied_body
             MedicationManagementMessage.ErrorOffline ->
                 R.string.medications_error_title to R.string.medications_error_offline
             MedicationManagementMessage.ErrorGeneric ->
@@ -224,7 +293,8 @@ internal fun Banner(message: MedicationManagementMessage, isError: Boolean) {
     val container =
         when {
             isError -> TataErrorSurface
-            message == MedicationManagementMessage.Deactivated -> TataCream
+            message == MedicationManagementMessage.Deactivated ||
+                message == MedicationManagementMessage.Deleted -> TataCream
             else -> TataMint
         }
     TataCard(modifier = Modifier.fillMaxWidth(), containerColor = container) {

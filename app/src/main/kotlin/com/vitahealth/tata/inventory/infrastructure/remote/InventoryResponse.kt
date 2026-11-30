@@ -17,4 +17,7 @@ data class InventoryResponse(
     val updatedAt: String,
     val daysRemaining: Int? = null,
     val dailyConsumptionUnits: Int? = null,
+    val latestReceiptCorrectable: Boolean? = null,
+    /** Newest one-unit decrements from confirmed intakes, most recent first. */
+    val recentConsumptions: List<String>? = null,
 )

@@ -17,4 +17,5 @@
     <string name="onboarding_card_c_name">Vitamin D3</string>
     <string name="onboarding_card_c_dose">1 capsule</string>
     <string name="onboarding_today">Today</string>
+    <string name="onboarding_older_adult">I\'m the older adult</string>
 </resources>

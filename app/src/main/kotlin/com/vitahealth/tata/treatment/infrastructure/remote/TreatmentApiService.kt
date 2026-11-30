@@ -2,6 +2,7 @@ package com.vitahealth.tata.treatment.infrastructure.remote
 
 import retrofit2.Response
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.PUT
@@ -36,6 +37,13 @@ interface TreatmentApiService {
         @Path("medicationId") medicationId: String,
         @Query("caregiverId") caregiverId: String,
     ): Response<MedicationResponse>
+
+    /** Logical deletion; answers 204 without a body. */
+    @DELETE("api/v1/medications/{medicationId}")
+    suspend fun deleteMedication(
+        @Path("medicationId") medicationId: String,
+        @Query("caregiverId") caregiverId: String,
+    ): Response<Unit>
 
     @POST("api/v1/medications/{medicationId}/reactivation")
     suspend fun reactivateMedication(
