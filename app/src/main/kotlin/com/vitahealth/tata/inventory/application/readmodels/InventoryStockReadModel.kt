@@ -19,6 +19,8 @@ data class InventoryStockReadModel(
     val createdAt: Instant,
     val updatedAt: Instant,
     val daysRemaining: Int? = null,
+    /** One entry per unit consumed by a confirmed intake, as reported by the backend. */
+    val recentConsumptions: List<Instant> = emptyList(),
 ) {
     /**
      * The server records the initial stock as the first batch (US-40).

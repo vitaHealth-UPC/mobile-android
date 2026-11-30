@@ -57,4 +57,9 @@
     <string name="inventory_error_session">Tu sesión cambió o venció. Inicia sesión para abrir el inventario.</string>
     <string name="inventory_error_access_denied">No tienes acceso al inventario de este medicamento.</string>
     <string name="inventory_error_invalid_lot">El lote o la nota admite hasta 200 caracteres.</string>
+    <string name="inventory_units_short">unid.</string>
+    <string name="inventory_movements_title">Movimientos</string>
+    <string name="inventory_movement_initial">Stock inicial</string>
+    <string name="inventory_movement_replenishment">Reposición</string>
+    <string name="inventory_movement_consumption">Tomas confirmadas</string>
 </resources>

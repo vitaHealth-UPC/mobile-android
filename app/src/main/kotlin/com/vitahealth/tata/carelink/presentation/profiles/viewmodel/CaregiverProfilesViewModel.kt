@@ -8,6 +8,8 @@ import com.vitahealth.tata.carelink.application.commands.GenerateCareLinkCodeCom
 import com.vitahealth.tata.carelink.application.commands.RegisterOlderAdultCommand
 import com.vitahealth.tata.carelink.application.commands.RegisterOlderAdultCommandHandler
 import com.vitahealth.tata.carelink.application.inputs.NewAdultProfile
+import com.vitahealth.tata.carelink.application.commands.ManageCareRelationshipCommandHandler
+import com.vitahealth.tata.carelink.application.readmodels.LinkedAdult
 import com.vitahealth.tata.carelink.application.queries.ListCaregiverProfilesQuery
 import com.vitahealth.tata.carelink.application.queries.ListCaregiverProfilesQueryHandler
 import com.vitahealth.tata.shared.common.result.AppResult
@@ -25,6 +27,7 @@ class CaregiverProfilesViewModel(
     private val listProfiles: ListCaregiverProfilesQueryHandler,
     private val registerAdult: RegisterOlderAdultCommandHandler,
     private val generateCode: GenerateCareLinkCodeCommandHandler,
+    private val relationships: ManageCareRelationshipCommandHandler? = null,
 ) : ViewModel() {
     private val mutable = MutableStateFlow(CaregiverProfilesState())
     val state = mutable.asStateFlow()
@@ -37,7 +40,14 @@ class CaregiverProfilesViewModel(
 
     /** Returning from consent or treatment rechecks links without discarding an editable form. */
     fun onResume() {
-        if (hasResumed && !state.value.showForm && state.value.code == null) refresh()
+        if (
+            hasResumed &&
+                !state.value.showForm &&
+                !state.value.showJoin &&
+                state.value.code == null &&
+                state.value.issued == null
+        )
+            refresh()
         hasResumed = true
     }
 
@@ -112,6 +122,109 @@ class CaregiverProfilesViewModel(
         }
     }
 
+    val supportsRelationships: Boolean
+        get() = relationships != null
+
+    fun requestEnd(adult: LinkedAdult) {
+        if (state.value.busy || relationships == null) return
+        mutable.update { it.copy(ending = adult, notice = null, error = null) }
+    }
+
+    fun cancelEnd() = mutable.update { it.copy(ending = null) }
+
+    /** The person leaves the list only after the backend ends this caregiver's relationship. */
+    fun confirmEnd() {
+        val operations = relationships ?: return
+        val adult = state.value.ending ?: return
+        if (state.value.busy) return
+        mutable.update { it.copy(busy = true, ending = null, error = null) }
+        viewModelScope.launch {
+            val result = operations.end(caregiverId, adult)
+            currentCoroutineContext().ensureActive()
+            when (result) {
+                is AppResult.Success ->
+                    mutable.update { current ->
+                        current.copy(
+                            busy = false,
+                            adults = current.adults.filterNot { it.id == adult.id },
+                            issued = current.issued?.takeIf { it.code.careLinkId != adult.careLinkId },
+                            notice = ProfilesNotice.LinkEnded,
+                        )
+                    }
+                is AppResult.Failure -> publishFailure(result.code)
+            }
+        }
+    }
+
+    fun issueAdultAccessCode(adult: LinkedAdult) = issue(adult, IssuedCodeKind.AdultAccess)
+
+    fun inviteCaregiver(adult: LinkedAdult) = issue(adult, IssuedCodeKind.CaregiverInvitation)
+
+    private fun issue(adult: LinkedAdult, kind: IssuedCodeKind) {
+        val operations = relationships ?: return
+        if (state.value.busy) return
+        mutable.update { it.copy(busy = true, error = null, notice = null) }
+        viewModelScope.launch {
+            val result =
+                when (kind) {
+                    IssuedCodeKind.AdultAccess -> operations.adultAccessCode(caregiverId, adult)
+                    IssuedCodeKind.CaregiverInvitation ->
+                        operations.inviteCaregiver(caregiverId, adult)
+                }
+            currentCoroutineContext().ensureActive()
+            when (result) {
+                is AppResult.Success ->
+                    mutable.update {
+                        it.copy(busy = false, issued = IssuedCareCode(adult.name, kind, result.value))
+                    }
+                is AppResult.Failure -> publishFailure(result.code)
+            }
+        }
+    }
+
+    fun dismissIssued() = mutable.update { it.copy(issued = null) }
+
+    fun showJoin() {
+        if (state.value.busy || relationships == null) return
+        mutable.update { it.copy(showJoin = true, joinCode = "", error = null, notice = null) }
+    }
+
+    fun cancelJoin() = mutable.update { if (it.busy) it else it.copy(showJoin = false, joinCode = "") }
+
+    fun joinCode(value: String) =
+        mutable.update {
+            if (it.busy) it
+            else it.copy(joinCode = value.uppercase().filter { c -> c.isLetterOrDigit() || c == '-' }.take(16), error = null)
+        }
+
+    /** Sends the request; the adult decides on their phone before any data is shared. */
+    fun submitJoin() {
+        val operations = relationships ?: return
+        val current = state.value
+        if (current.busy) return
+        if (current.joinCode.isBlank()) {
+            mutable.update { it.copy(error = "JOIN_CODE_REQUIRED") }
+            return
+        }
+        mutable.update { it.copy(busy = true, error = null) }
+        viewModelScope.launch {
+            val result = operations.join(caregiverId, current.joinCode)
+            currentCoroutineContext().ensureActive()
+            when (result) {
+                is AppResult.Success ->
+                    mutable.update {
+                        it.copy(
+                            busy = false,
+                            showJoin = false,
+                            joinCode = "",
+                            notice = ProfilesNotice.JoinRequested,
+                        )
+                    }
+                is AppResult.Failure -> publishFailure(result.code)
+            }
+        }
+    }
+
     /** Clears clinical identities and drafts when the initiating account no longer has access. */
     private fun publishFailure(code: String?) {
         val failure = CaregiverProfilesState(error = code)
@@ -147,6 +260,7 @@ class CaregiverProfilesViewModel(
         private val listProfiles: ListCaregiverProfilesQueryHandler,
         private val registerAdult: RegisterOlderAdultCommandHandler,
         private val generateCode: GenerateCareLinkCodeCommandHandler,
+        private val relationships: ManageCareRelationshipCommandHandler? = null,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -156,6 +270,7 @@ class CaregiverProfilesViewModel(
                 listProfiles = listProfiles,
                 registerAdult = registerAdult,
                 generateCode = generateCode,
+                relationships = relationships,
             )
                 as T
         }

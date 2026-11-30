@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -81,9 +82,13 @@ internal fun InventoryText(
     size: Int,
     color: Color,
     weight: FontWeight = FontWeight.Normal,
+    modifier: Modifier = Modifier,
+    textAlign: TextAlign? = null,
 ) {
     Text(
         text,
+        modifier = modifier,
+        textAlign = textAlign,
         style =
             TextStyle(
                 fontFamily = FontFamily(Font(R.font.tata_inter)),

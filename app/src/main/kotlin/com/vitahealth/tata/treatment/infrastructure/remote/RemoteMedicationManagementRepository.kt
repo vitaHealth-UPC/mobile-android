@@ -1,14 +1,30 @@
 package com.vitahealth.tata.treatment.infrastructure.remote
 
 import com.vitahealth.tata.shared.common.result.AppResult
+import com.vitahealth.tata.treatment.application.ports.MedicationDeletionPort
 import com.vitahealth.tata.treatment.application.ports.MedicationReactivationPort
 import com.vitahealth.tata.treatment.domain.model.entities.Medication
 import com.vitahealth.tata.treatment.domain.repositories.MedicationManagementRepository
 import retrofit2.Response
 
-/** Lists, updates and deactivates registered medications. */
+/** Lists, updates, retires, reactivates and deletes registered medications. */
 class RemoteMedicationManagementRepository(private val api: TreatmentApiService) :
-    MedicationManagementRepository, MedicationReactivationPort {
+    MedicationManagementRepository, MedicationReactivationPort, MedicationDeletionPort {
+    override suspend fun delete(caregiverId: String, medicationId: String): AppResult<Unit> =
+        try {
+            val response = api.deleteMedication(medicationId, caregiverId)
+            if (response.isSuccessful) {
+                AppResult.Success(Unit)
+            } else {
+                AppResult.Failure(
+                    message = treatmentMessage(response.code()),
+                    code = treatmentCode(response.code()),
+                )
+            }
+        } catch (exception: Exception) {
+            requestFailure(exception)
+        }
+
     override suspend fun reactivate(
         caregiverId: String,
         medicationId: String,

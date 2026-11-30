@@ -118,7 +118,11 @@ class RemoteCaregiverProfilesRepositoryTest {
                 }
             )
         val result = repository.list("care-1") as AppResult.Success
-        assertEquals(LinkedAdult("adult-1", "Rosa"), result.value.single())
+        // The adult stays the identity; the link id is kept only to act on the relationship.
+        assertEquals(
+            LinkedAdult("adult-1", "Rosa", careLinkId = "link-1"),
+            result.value.single(),
+        )
     }
 
     @Test

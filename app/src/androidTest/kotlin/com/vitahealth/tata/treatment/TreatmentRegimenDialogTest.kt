@@ -34,7 +34,7 @@ class TreatmentRegimenDialogTest {
                 status = TreatmentStatus.ACTIVE,
             )
         compose.setContent {
-            TreatmentRegimenDialog(state, { dismissals++ }, { _, _, _, _, _ -> writes++ })
+            TreatmentRegimenDialog(state, { dismissals++ }, { _, _, _, _, _, _ -> writes++ })
         }
         compose.onNodeWithText("Guardar").performClick()
         compose.waitForIdle()
@@ -70,7 +70,7 @@ class TreatmentRegimenDialogTest {
             TreatmentRegimenDialog(
                 state.value,
                 { dismissals++ },
-                { dose, frequency, schedule, instructions, delay ->
+                { dose, frequency, schedule, instructions, delay, _ ->
                     submissions += listOf(dose, frequency, schedule, instructions, delay)
                     state.value = state.value.copy(isLoading = true, errorMessage = null)
                 },

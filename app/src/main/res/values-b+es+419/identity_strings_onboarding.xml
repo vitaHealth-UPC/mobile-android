@@ -17,4 +17,5 @@
     <string name="onboarding_card_c_name">Vitamina D3</string>
     <string name="onboarding_card_c_dose">1 cápsula</string>
     <string name="onboarding_today">Hoy</string>
+    <string name="onboarding_older_adult">Soy adulto mayor</string>
 </resources>

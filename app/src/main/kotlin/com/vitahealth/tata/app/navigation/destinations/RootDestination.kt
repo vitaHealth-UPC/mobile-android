@@ -29,6 +29,10 @@ sealed interface RootDestination {
         override val route = "session-access"
     }
 
+    data object AdultCodeAccess : RootDestination {
+        override val route = "adult-code-access"
+    }
+
     data object PinAccess : RootDestination {
         override val route = "pin-access/{olderAdultId}/{olderAdultName}/{setup}"
 

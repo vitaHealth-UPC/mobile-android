@@ -57,4 +57,9 @@
     <string name="inventory_error_session">Your session changed or expired. Sign in to open inventory.</string>
     <string name="inventory_error_access_denied">You do not have access to inventory for this medication.</string>
     <string name="inventory_error_invalid_lot">The lot or note can contain up to 200 characters.</string>
+    <string name="inventory_units_short">units</string>
+    <string name="inventory_movements_title">Movements</string>
+    <string name="inventory_movement_initial">Initial stock</string>
+    <string name="inventory_movement_replenishment">Replenishment</string>
+    <string name="inventory_movement_consumption">Confirmed intakes</string>
 </resources>

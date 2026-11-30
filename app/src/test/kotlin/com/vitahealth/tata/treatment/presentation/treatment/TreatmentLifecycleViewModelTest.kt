@@ -111,7 +111,7 @@ class TreatmentLifecycleViewModelTest {
         assertEquals(2, reads)
         assertEquals(0, model.state.value.activeMedicationCount)
         assertEquals(true, model.state.value.medicationInactive)
-        assertEquals("Actualizado · 50 mg", model.state.value.medicationLabel)
+        assertEquals("Actualizado 50 mg", model.state.value.medicationLabel)
         assertEquals(TreatmentStatus.PAUSED, model.state.value.status)
         model.resume()
         model.pause()

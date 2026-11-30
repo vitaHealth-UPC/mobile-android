@@ -114,7 +114,7 @@ internal fun ReviewTreatment(
         }
         Spacer(Modifier.height(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            ReviewValue("Horario", state.scheduleText.replace(",", " · "), Modifier.weight(1f))
+            ReviewValue("Horario", state.scheduleText.replace(",", ", ").replace(",  ", ", "), Modifier.weight(1f))
             ReviewValue(
                 "Indicaciones",
                 state.instructions.ifBlank { "Sin indicaciones adicionales" },

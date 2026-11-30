@@ -3,6 +3,7 @@ package com.vitahealth.tata.carelink.infrastructure.remote
 import com.google.gson.stream.MalformedJsonException
 import com.vitahealth.tata.carelink.application.inputs.NewAdultProfile
 import com.vitahealth.tata.carelink.application.ports.CaregiverProfilesRepository
+import com.vitahealth.tata.carelink.application.readmodels.CareLinkCode
 import com.vitahealth.tata.carelink.application.readmodels.LinkedAdult
 import com.vitahealth.tata.carelink.application.readmodels.ProfileLinkingCode
 import com.vitahealth.tata.shared.common.result.AppResult
@@ -22,6 +23,8 @@ class RemoteCaregiverProfilesRepository(private val api: CaregiverProfilesApiSer
             require(link.id.isNotBlank())
             linkedAdult(link.olderAdultId, link.olderAdultName).copy(
                 confirmedAt = link.confirmedAt?.let(Instant::parse),
+                careLinkId = link.id,
+                adultSignedIn = link.adultSignedIn,
             )
         }
         require(adults.map { it.id }.distinct().size == adults.size)
@@ -67,6 +70,61 @@ class RemoteCaregiverProfilesRepository(private val api: CaregiverProfilesApiSer
         AppResult.Success(ProfileLinkingCode(adult.id, adult.name, code, expiration))
     }
 
+    override suspend fun endLink(caregiverId: String, adult: LinkedAdult): AppResult<Unit> =
+        request {
+            val careLinkId = adult.careLinkId ?: return@request missingLink()
+            val response = api.end(careLinkId, caregiverId)
+            if (response.isSuccessful) AppResult.Success(Unit) else failure(response)
+        }
+
+    override suspend fun adultAccessCode(
+        caregiverId: String,
+        adult: LinkedAdult,
+    ): AppResult<CareLinkCode> = request {
+        val careLinkId = adult.careLinkId ?: return@request missingLink()
+        code(careLinkId, api.adultAccessCode(careLinkId, CaregiverReferenceRequest(caregiverId)))
+    }
+
+    override suspend fun caregiverInvitation(
+        caregiverId: String,
+        adult: LinkedAdult,
+    ): AppResult<CareLinkCode> = request {
+        val careLinkId = adult.careLinkId ?: return@request missingLink()
+        code(
+            careLinkId,
+            api.caregiverInvitation(careLinkId, CaregiverReferenceRequest(caregiverId)),
+        )
+    }
+
+    override suspend fun joinAsCaregiver(caregiverId: String, code: String): AppResult<Unit> =
+        request {
+            val normalized = code.trim().uppercase()
+            if (normalized.isBlank()) {
+                return@request AppResult.Failure("Code required", code = "VALIDATION_ERROR")
+            }
+            val response = api.join(JoinAsCaregiverRequest(caregiverId, normalized))
+            if (!response.isSuccessful) return@request failure(response)
+            val body = requireNotNull(response.body())
+            require(body.caregiverId == caregiverId)
+            AppResult.Success(Unit)
+        }
+
+    private fun code(
+        careLinkId: String,
+        response: Response<CareLinkCodeResponse>,
+    ): AppResult<CareLinkCode> {
+        if (!response.isSuccessful) return failure(response)
+        val body = requireNotNull(response.body())
+        require(body.careLinkId == careLinkId)
+        val code = requireNotNull(body.code).also { require(it.isNotBlank()) }
+        val expiresAt = Instant.parse(requireNotNull(body.expiresAt))
+        require(expiresAt.isAfter(Instant.now()))
+        return AppResult.Success(CareLinkCode(careLinkId, code, expiresAt))
+    }
+
+    private fun missingLink() =
+        AppResult.Failure("Care link not identified", code = "CARE_RELATIONSHIP_REQUIRED")
+
     private fun linkedAdult(id: String, name: String): LinkedAdult {
         require(id.isNotBlank() && name.isNotBlank())
         return LinkedAdult(id, name)
@@ -80,6 +138,8 @@ class RemoteCaregiverProfilesRepository(private val api: CaregiverProfilesApiSer
                     401 -> "AUTHENTICATION_REQUIRED"
                     403 -> "RESOURCE_ACCESS_DENIED"
                     400 -> "VALIDATION_ERROR"
+                    404 -> "CODE_NOT_FOUND"
+                    409 -> "CONFLICT"
                     else -> "REQUEST_FAILED"
                 },
         )

@@ -8,6 +8,9 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import com.vitahealth.tata.shared.common.result.AppResult
 import com.vitahealth.tata.treatment.application.commands.SetScheduleInstructionsCommand
 import com.vitahealth.tata.treatment.application.commands.SetScheduleInstructionsCommandHandler
+import com.vitahealth.tata.treatment.domain.model.valueobjects.RegimenCycle
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -44,6 +47,63 @@ class TreatmentScheduleInstructionsViewModel(
             )
         )
     val state: StateFlow<TreatmentScheduleInstructionsUiState> = _state.asStateFlow()
+
+    init {
+        val effective = savedState.get<String>("effectiveFrequency") ?: frequency
+        val hours = RegimenCycle.cycleHours(effective)
+        val reference =
+            savedState.get<String>("referenceTime")?.let(LocalTime::parse)
+                ?: if (hours != null) {
+                    _state.value.times.firstOrNull() ?: DEFAULT_REFERENCE
+                } else null
+        _state.update { it.copy(effectiveFrequency = effective, referenceTime = reference) }
+        if (hours != null && reference != null) applyReference(reference)
+    }
+
+    /** Interval doses always form a complete daily cycle from the chosen reference time. */
+    fun onReferenceTimeChange(time: LocalTime) {
+        if (_state.value.cycleHours == null) return
+        applyReference(time)
+    }
+
+    private fun applyReference(time: LocalTime) {
+        val hours = _state.value.cycleHours ?: return
+        savedState["referenceTime"] = time.format(HH_MM)
+        val times = RegimenCycle.timesFrom(time, hours)
+        writeTimes(times)
+        _state.update { it.copy(referenceTime = time) }
+    }
+
+    /**
+     * Converts the derived cycle into explicit prescribed times, kept as an editable draft, so a
+     * dose such as 02:00 can be removed knowingly instead of silently breaking the interval.
+     */
+    fun onEditPrescribedTimes() {
+        if (_state.value.cycleHours == null) return
+        savedState["effectiveFrequency"] = RegimenCycle.PRESCRIBED
+        savedState.remove<String>("referenceTime")
+        _state.update {
+            it.copy(
+                effectiveFrequency = RegimenCycle.PRESCRIBED,
+                referenceTime = null,
+                validatedSchedule = null,
+                errorMessage = null,
+            )
+        }
+    }
+
+    fun onAddTime(time: LocalTime) {
+        if (_state.value.cycleHours != null) return
+        writeTimes(_state.value.times + time.withSecond(0).withNano(0))
+    }
+
+    fun onRemoveTime(time: LocalTime) {
+        if (_state.value.cycleHours != null) return
+        writeTimes(_state.value.times - time)
+    }
+
+    private fun writeTimes(times: List<LocalTime>) =
+        onScheduleChange(times.distinct().sorted().joinToString(", ") { it.format(HH_MM) })
 
     fun onScheduleChange(value: String) {
         savedState["scheduleText"] = value
@@ -84,6 +144,11 @@ class TreatmentScheduleInstructionsViewModel(
             is AppResult.Failure ->
                 _state.update { it.copy(validatedSchedule = null, errorMessage = result.message) }
         }
+    }
+
+    private companion object {
+        val HH_MM: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+        val DEFAULT_REFERENCE: LocalTime = LocalTime.of(8, 0)
     }
 
     class Factory(

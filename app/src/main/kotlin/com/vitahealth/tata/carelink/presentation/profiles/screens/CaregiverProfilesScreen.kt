@@ -1,13 +1,20 @@
 package com.vitahealth.tata.carelink.presentation.profiles.screens
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -22,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -33,6 +41,9 @@ import com.vitahealth.tata.carelink.application.readmodels.LinkedAdult
 import com.vitahealth.tata.carelink.application.readmodels.ProfileLinkingCode
 import com.vitahealth.tata.carelink.presentation.profiles.viewmodel.CaregiverProfilesState
 import com.vitahealth.tata.carelink.presentation.profiles.viewmodel.CaregiverProfilesViewModel
+import com.vitahealth.tata.carelink.presentation.profiles.viewmodel.IssuedCareCode
+import com.vitahealth.tata.carelink.presentation.profiles.viewmodel.IssuedCodeKind
+import com.vitahealth.tata.carelink.presentation.profiles.viewmodel.ProfilesNotice
 import com.vitahealth.tata.shared.presentation.designsystem.components.TataButton
 import com.vitahealth.tata.shared.presentation.designsystem.components.TataButtonStyle
 import com.vitahealth.tata.shared.presentation.designsystem.components.TataCard
@@ -49,7 +60,10 @@ import com.vitahealth.tata.shared.presentation.designsystem.theme.tataTextColor
 import com.vitahealth.tata.shared.presentation.designsystem.theme.tataTonalColor
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,6 +81,7 @@ fun CaregiverProfilesScreen(
     onAdultConsent: (ProfileLinkingCode) -> Unit,
     onSignOut: () -> Unit,
     onLinkSocial: (() -> Unit)? = null,
+    relationships: ProfilesRelationshipActions? = null,
 ) {
     var dateDialog by remember { mutableStateOf(false) }
     Column(
@@ -77,7 +92,7 @@ fun CaregiverProfilesScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(
-            "Personas vinculadas",
+            "Tus familiares",
             fontFamily = FontFamily(Font(R.font.tata_serif)),
             fontSize = 29.sp,
             color = tataTextColor(),
@@ -104,10 +119,39 @@ fun CaregiverProfilesScreen(
                     "CONTACT_INCOMPLETE" -> "Completa los tres datos del contacto de emergencia."
                     "VALIDATION_ERROR" -> "Completa el nombre y una fecha de nacimiento válida."
                     "NETWORK_UNAVAILABLE" -> "No hay conexión. Inténtalo nuevamente."
+                    "JOIN_CODE_REQUIRED" -> "Escribe el código que te compartió el otro cuidador."
+                    "CODE_NOT_FOUND" -> "El código no existe o ya venció. Pide uno nuevo."
+                    "CONFLICT" -> "Ya cuidas a esta persona o el código ya se usó."
                     else -> "No pudimos completar la operación. Inténtalo nuevamente."
                 },
                 color = TataError,
             )
+        }
+        state.notice?.let { notice ->
+            TataCard(containerColor = tataTonalColor(TataMint)) {
+                Text(
+                    when (notice) {
+                        ProfilesNotice.LinkEnded ->
+                            "Dejaste de cuidar a esta persona. Su historial se conserva."
+                        ProfilesNotice.JoinRequested ->
+                            "Solicitud enviada. Tu familiar debe aceptarla desde su celular antes de que veas sus datos."
+                    },
+                    fontSize = 13.sp,
+                    color = tataTextColor(),
+                )
+            }
+        }
+        relationships?.let { actions ->
+            if (state.showJoin) {
+                JoinExistingProfileCard(state, actions)
+            } else {
+                TataButton(
+                    "Vincular un familiar ya registrado",
+                    actions.onShowJoin,
+                    style = TataButtonStyle.Secondary,
+                    enabled = !state.busy,
+                )
+            }
         }
         state.adults.forEach { adult ->
             TataCard(containerColor = tataTonalColor(TataMint)) {
@@ -117,8 +161,46 @@ fun CaregiverProfilesScreen(
                     fontWeight = FontWeight.SemiBold,
                     color = tataTextColor(),
                 )
-                Text("Vínculo activo", fontSize = 12.sp, color = tataMutedColor())
+                Text(
+                    when (adult.adultSignedIn) {
+                        true -> "Conectado en su celular"
+                        false -> "Sin sesión activa"
+                        null -> "Vínculo activo"
+                    },
+                    fontSize = 12.sp,
+                    color = tataMutedColor(),
+                )
+                Spacer(Modifier.height(8.dp))
                 TataButton("Ver resumen", { onOpenAdult(adult) }, enabled = !state.busy)
+                relationships?.let { actions ->
+                    Spacer(Modifier.height(8.dp))
+                    TataButton(
+                        "Código para su celular",
+                        { actions.onAdultAccessCode(adult) },
+                        style = TataButtonStyle.Secondary,
+                        enabled = !state.busy,
+                    )
+                    state.issued
+                        ?.takeIf { it.code.careLinkId == adult.careLinkId }
+                        ?.let { IssuedCodeCard(it, actions.onDismissIssued) }
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        TextButton(
+                            onClick = { actions.onInviteCaregiver(adult) },
+                            enabled = !state.busy,
+                        ) {
+                            Text("Invitar a otro cuidador", color = tataAccentColor())
+                        }
+                        TextButton(
+                            onClick = { actions.onEndRequest(adult) },
+                            enabled = !state.busy,
+                        ) {
+                            Text("Dejar de cuidar", color = TataError)
+                        }
+                    }
+                }
             }
         }
         if (state.adults.isEmpty() && !state.showForm && state.code == null)
@@ -197,6 +279,27 @@ fun CaregiverProfilesScreen(
         }
         TextButton(onClick = onSignOut, enabled = !state.busy) { Text("Cerrar sesión") }
     }
+    state.ending?.let { adult ->
+        relationships?.let { actions ->
+            AlertDialog(
+                onDismissRequest = actions.onEndCancel,
+                title = { Text("¿Dejar de cuidar a ${adult.name}?") },
+                text = {
+                    Text(
+                        "Dejarás de ver sus tomas y alertas. Otros cuidadores conservan su vínculo y el historial se mantiene. No es lo mismo que cerrar sesión ni que el adulto retire su consentimiento."
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = actions.onEndConfirm) {
+                        Text("Dejar de cuidar", color = TataError)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = actions.onEndCancel) { Text("Cancelar") }
+                },
+            )
+        }
+    }
     if (dateDialog) {
         val picker =
             rememberDatePickerState(
@@ -221,5 +324,94 @@ fun CaregiverProfilesScreen(
         ) {
             DatePicker(state = picker)
         }
+    }
+}
+
+/** Relationship operations; absent when the account cannot manage existing relationships. */
+data class ProfilesRelationshipActions(
+    val onEndRequest: (LinkedAdult) -> Unit,
+    val onEndCancel: () -> Unit,
+    val onEndConfirm: () -> Unit,
+    val onAdultAccessCode: (LinkedAdult) -> Unit,
+    val onInviteCaregiver: (LinkedAdult) -> Unit,
+    val onDismissIssued: () -> Unit,
+    val onShowJoin: () -> Unit,
+    val onJoinCode: (String) -> Unit,
+    val onSubmitJoin: () -> Unit,
+    val onCancelJoin: () -> Unit,
+)
+
+@Composable
+private fun JoinExistingProfileCard(
+    state: CaregiverProfilesState,
+    actions: ProfilesRelationshipActions,
+) {
+    TataCard(containerColor = tataTonalColor(TataLavender)) {
+        Text(
+            "Vincular un familiar ya registrado",
+            fontSize = 17.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = tataTextColor(),
+        )
+        Text(
+            "Pide a otro cuidador el código de invitación. Tu familiar aceptará o rechazará la solicitud desde su celular; no se crea un perfil nuevo.",
+            fontSize = 12.sp,
+            color = tataMutedColor(),
+        )
+        TataFormField(
+            "Código de invitación",
+            state.joinCode,
+            actions.onJoinCode,
+            enabled = !state.busy,
+        )
+        TataButton("Enviar solicitud", actions.onSubmitJoin, enabled = !state.busy)
+        TextButton(onClick = actions.onCancelJoin, enabled = !state.busy) { Text("Cancelar") }
+    }
+}
+
+@Composable
+private fun IssuedCodeCard(issued: IssuedCareCode, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    var copied by remember(issued) { mutableStateOf(false) }
+    val expiry =
+        DateTimeFormatter.ofPattern("d MMM, HH:mm", Locale.forLanguageTag("es-419"))
+            .withZone(ZoneId.systemDefault())
+            .format(issued.code.expiresAt)
+    TataCard(containerColor = tataTonalColor(TataLavender)) {
+        Text(
+            when (issued.kind) {
+                IssuedCodeKind.AdultAccess -> "Código de acceso de ${issued.adultName}"
+                IssuedCodeKind.CaregiverInvitation -> "Invitación para otro cuidador"
+            },
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = tataTextColor(),
+        )
+        Text(
+            issued.code.code,
+            fontSize = 30.sp,
+            fontWeight = FontWeight.Bold,
+            color = tataAccentColor(),
+        )
+        Text(
+            when (issued.kind) {
+                IssuedCodeKind.AdultAccess ->
+                    "En su celular elige «Soy adulto mayor» y escribe este código. Sirve una sola vez y vence el $expiry."
+                IssuedCodeKind.CaregiverInvitation ->
+                    "El otro cuidador elige «Vincular un familiar ya registrado» y escribe este código. Vence el $expiry."
+            },
+            fontSize = 12.sp,
+            color = tataMutedColor(),
+        )
+        TataButton(
+            if (copied) "Código copiado" else "Copiar código",
+            {
+                val clipboard =
+                    context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText("Tata", issued.code.code))
+                copied = true
+            },
+        )
+        TextButton(onClick = onDismiss) { Text("Cerrar") }
     }
 }

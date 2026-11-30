@@ -55,6 +55,7 @@ import com.vitahealth.tata.identity.presentation.onboarding.ui.Glows
 import com.vitahealth.tata.identity.presentation.onboarding.ui.Headline
 import com.vitahealth.tata.identity.presentation.onboarding.ui.Hero
 import com.vitahealth.tata.shared.presentation.designsystem.components.TataButton
+import com.vitahealth.tata.shared.presentation.designsystem.components.TataButtonStyle
 import com.vitahealth.tata.shared.presentation.designsystem.components.TataSvgIcon
 import com.vitahealth.tata.shared.presentation.designsystem.theme.TataCream
 import com.vitahealth.tata.shared.presentation.designsystem.theme.TataLavender
@@ -64,7 +65,12 @@ import com.vitahealth.tata.shared.presentation.designsystem.theme.TataTheme
 import com.vitahealth.tata.shared.presentation.designsystem.theme.tataMutedColor
 import com.vitahealth.tata.shared.presentation.designsystem.theme.tataTextColor
 @Composable
-fun OnboardingScreen(onStart: () -> Unit, onSignIn: () -> Unit, modifier: Modifier = Modifier) {
+fun OnboardingScreen(
+    onStart: () -> Unit,
+    onSignIn: () -> Unit,
+    modifier: Modifier = Modifier,
+    onAdultAccess: (() -> Unit)? = null,
+) {
     Box(modifier = modifier.fillMaxSize().background(TataSurface)) {
         Glows()
         Column(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 28.dp)) {
@@ -75,6 +81,14 @@ fun OnboardingScreen(onStart: () -> Unit, onSignIn: () -> Unit, modifier: Modifi
                 Spacer(Modifier.height(24.dp))
             }
             TataButton(text = stringResource(R.string.onboarding_start), onClick = onStart)
+            onAdultAccess?.let {
+                Spacer(Modifier.height(12.dp))
+                TataButton(
+                    text = stringResource(R.string.onboarding_older_adult),
+                    onClick = it,
+                    style = TataButtonStyle.Secondary,
+                )
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center,

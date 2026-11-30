@@ -4,9 +4,12 @@ package com.vitahealth.tata.treatment.presentation.medication.viewmodel
 enum class MedicationManagementMessage {
     Updated,
     Deactivated,
+    Reactivated,
+    Deleted,
     ErrorRequiredFields,
     ErrorInactive,
     ErrorNotFound,
+    ErrorDenied,
     ErrorOffline,
     ErrorGeneric,
 }

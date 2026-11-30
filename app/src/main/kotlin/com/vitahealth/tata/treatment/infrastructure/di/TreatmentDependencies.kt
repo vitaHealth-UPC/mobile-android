@@ -83,6 +83,8 @@ internal class TreatmentDependencies(
             updateMedication = UpdateMedicationCommandHandler(medicationManagementRepository),
             deactivateMedication =
                 DeactivateMedicationCommandHandler(medicationManagementRepository),
+            reactivateMedication = medicationManagementRepository,
+            deleteMedication = medicationManagementRepository,
         )
 
     /** Creates the initial treatment draft for a registered medication. */

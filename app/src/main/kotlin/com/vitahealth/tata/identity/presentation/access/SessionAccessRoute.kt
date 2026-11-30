@@ -29,6 +29,7 @@ fun SessionAccessRoute(
     showPin: Boolean,
     recovery: PasswordRecovery? = null,
     socialCredentials: SocialCredentialLauncher? = null,
+    onAdultAccess: (() -> Unit)? = null,
 ) {
     val vm: SessionAccessViewModel = viewModel(factory = factory)
     val state by vm.state.collectAsState()
@@ -77,6 +78,7 @@ fun SessionAccessRoute(
         onGoogle = { attemptSocial(SocialProvider.GOOGLE) },
         onFacebook = { attemptSocial(SocialProvider.FACEBOOK) },
         socialBusy = requestingSocial,
+        onAdultAccess = onAdultAccess,
 
     )
     if (recovering && recovery != null) {

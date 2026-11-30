@@ -322,7 +322,7 @@ internal fun NavGraphBuilder.treatmentRegimenDestinations(
                     frequency = frequency,
                     draftState = treatmentWizardDraftState(navController, backStackEntry),
                 ),
-            onCompleted = { schedule ->
+            onCompleted = { schedule, savedFrequency ->
                 val scheduleText =
                     schedule.schedule.times.joinToString(",") {
                         it.format(DateTimeFormatter.ofPattern("HH:mm"))
@@ -337,7 +337,7 @@ internal fun NavGraphBuilder.treatmentRegimenDestinations(
                         treatmentId = treatmentId,
                         treatmentName = treatmentName,
                         dosage = dosage,
-                        frequency = frequency,
+                        frequency = savedFrequency,
                         scheduleText = scheduleText,
                         instructions = schedule.instructions.value,
                     )

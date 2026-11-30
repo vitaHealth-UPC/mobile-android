@@ -19,6 +19,6 @@ class IntakeHistoryUiMapperTest {
                 IntakeHistoryOutcome.LATE,
             )
         val row = entry.toHistoryRow(ZoneId.of("America/Bogota"), Locale.US)
-        assertEquals("Medicina · Confirmada con retraso\n6 Oct, 8:00 AM", row)
+        assertEquals("Medicina, Confirmada con retraso\n6 Oct, 8:00 AM", row)
     }
 }

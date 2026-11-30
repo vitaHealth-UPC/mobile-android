@@ -17,7 +17,7 @@ class SetDoseFrequencyCommandHandler {
         val frequency =
             Frequency.parse(command.frequency)
                 ?: return AppResult.Failure(
-                    message = "Ingresa una frecuencia válida.",
+                    message = "Selecciona la frecuencia.",
                     code = "INVALID_FREQUENCY",
                 )
 

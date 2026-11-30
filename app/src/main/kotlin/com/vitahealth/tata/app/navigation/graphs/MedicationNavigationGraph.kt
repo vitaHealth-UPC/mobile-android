@@ -130,7 +130,7 @@ internal fun NavGraphBuilder.medicationDestinations(
                         olderAdultId = olderAdultId,
                         olderAdultName = olderAdultName,
                         medicationId = medication.id,
-                        medicationLabel = medication.name + " · " + medication.presentation,
+                        medicationLabel = medication.name + " " + medication.presentation,
                     )
                 ) {
                     popUpTo(RootDestination.MedicationRegistration.route) { inclusive = true }

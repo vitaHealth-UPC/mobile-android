@@ -15,7 +15,8 @@ import com.vitahealth.tata.treatment.presentation.treatment.viewmodel.TreatmentS
 fun TreatmentScheduleInstructionsRoute(
     factory: TreatmentScheduleInstructionsViewModel.Factory,
     modifier: Modifier = Modifier,
-    onCompleted: (ScheduleInstructions) -> Unit = {},
+    /** Receives the validated times and the frequency to save with them. */
+    onCompleted: (ScheduleInstructions, String) -> Unit = { _, _ -> },
     initialInstructions: String = "",
 ) {
     val viewModel: TreatmentScheduleInstructionsViewModel = viewModel(factory = factory)
@@ -24,7 +25,7 @@ fun TreatmentScheduleInstructionsRoute(
 
     LaunchedEffect(state.validatedSchedule) {
         state.validatedSchedule?.let { result ->
-            onCompleted(result)
+            onCompleted(result, state.effectiveFrequency)
             viewModel.consumeCompletion()
         }
     }
@@ -35,5 +36,9 @@ fun TreatmentScheduleInstructionsRoute(
         onInstructionsChange = viewModel::onInstructionsChange,
         onContinue = viewModel::continueConfiguration,
         modifier = modifier,
+        onReferenceTimeChange = viewModel::onReferenceTimeChange,
+        onEditPrescribedTimes = viewModel::onEditPrescribedTimes,
+        onAddTime = viewModel::onAddTime,
+        onRemoveTime = viewModel::onRemoveTime,
     )
 }

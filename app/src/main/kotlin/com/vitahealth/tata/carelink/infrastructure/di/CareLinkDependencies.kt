@@ -2,6 +2,7 @@ package com.vitahealth.tata.carelink.infrastructure.di
 
 import com.vitahealth.tata.carelink.application.commands.AcceptCareLinkCommandHandler
 import com.vitahealth.tata.carelink.application.commands.GenerateCareLinkCodeCommandHandler
+import com.vitahealth.tata.carelink.application.commands.ManageCareRelationshipCommandHandler
 import com.vitahealth.tata.carelink.application.commands.RegisterConsentCommandHandler
 import com.vitahealth.tata.carelink.application.commands.RegisterOlderAdultCommandHandler
 import com.vitahealth.tata.carelink.application.commands.UpdateLinkedPersonEmergencyContactCommandHandler
@@ -78,6 +79,7 @@ internal class CareLinkDependencies(
             listProfiles = ListCaregiverProfilesQueryHandler(repository),
             registerAdult = RegisterOlderAdultCommandHandler(repository),
             generateCode = GenerateCareLinkCodeCommandHandler(repository),
+            relationships = ManageCareRelationshipCommandHandler(repository),
         )
     }
 
