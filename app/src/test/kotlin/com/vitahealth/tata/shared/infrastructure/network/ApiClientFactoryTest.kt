@@ -3,7 +3,10 @@ package com.vitahealth.tata.shared.infrastructure.network
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.mockwebserver.Dispatcher
+import okhttp3.mockwebserver.RecordedRequest
 import okhttp3.mockwebserver.MockResponse
+import java.util.concurrent.ConcurrentLinkedQueue
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -38,11 +41,18 @@ class ApiClientFactoryTest {
     @Test
     fun renderReadinessProbesWithoutCredentialsAndReusesWarmState() {
         MockWebServer().use { server ->
-            val client = OkHttpClient.Builder()
-                .addInterceptor(RenderReadinessInterceptor(server.url("/")))
-                .build()
-            server.enqueue(MockResponse().setBody("""{"status":"UP"}"""))
-            repeat(2) { server.enqueue(MockResponse().setResponseCode(201)) }
+            val readiness = RenderReadinessInterceptor(server.url("/"))
+            val client = OkHttpClient.Builder().addInterceptor(readiness).build()
+            val preparationAtRequest = ConcurrentLinkedQueue<Boolean>()
+            server.dispatcher = object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest): MockResponse {
+                    preparationAtRequest.add(readiness.isPreparing.value)
+                    return if (request.path == "/actuator/health") {
+                        MockResponse().setBody("""{"status":"UP"}""")
+                    } else MockResponse().setResponseCode(201)
+                }
+            }
+            assertEquals(false, readiness.isPreparing.value)
 
             val save = Request.Builder()
                 .url(server.url("/api/v1/example"))
@@ -64,6 +74,8 @@ class ApiClientFactoryTest {
                 assertEquals("Bearer session", write.getHeader("Authorization"))
             }
             assertEquals(3, server.requestCount)
+            assertEquals(listOf(true, false, false), preparationAtRequest.toList())
+            assertEquals(false, readiness.isPreparing.value)
         }
     }
 

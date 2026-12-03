@@ -5,6 +5,8 @@ import com.google.gson.JsonParser
 import java.io.IOException
 import java.io.InterruptedIOException
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import okhttp3.HttpUrl
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
@@ -22,6 +24,9 @@ internal class RenderReadinessInterceptor(baseUrl: HttpUrl) : Interceptor {
         .connectTimeout(20, TimeUnit.SECONDS)
         .build()
 
+    private val preparing = MutableStateFlow(false)
+    val isPreparing = preparing.asStateFlow()
+
     @Volatile private var lastContact: Long? = null
 
     override fun intercept(chain: Interceptor.Chain): Response {
@@ -29,8 +34,13 @@ internal class RenderReadinessInterceptor(baseUrl: HttpUrl) : Interceptor {
             checkNotCancelled(chain)
             val contact = lastContact
             if (contact == null || System.nanoTime() - contact >= TimeUnit.MINUTES.toNanos(10)) {
-                awaitBackend(chain)
-                lastContact = System.nanoTime()
+                preparing.value = true
+                try {
+                    awaitBackend(chain)
+                    lastContact = System.nanoTime()
+                } finally {
+                    preparing.value = false
+                }
             }
         }
         checkNotCancelled(chain)

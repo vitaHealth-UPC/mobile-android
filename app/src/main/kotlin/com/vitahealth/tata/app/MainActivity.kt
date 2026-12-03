@@ -8,17 +8,37 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import com.vitahealth.tata.BuildConfig
+import com.vitahealth.tata.R
 import com.vitahealth.tata.app.navigation.TataNavHost
+import com.vitahealth.tata.shared.infrastructure.network.ApiClientFactory
 import com.vitahealth.tata.omission.application.readmodels.PushDestination
 import com.vitahealth.tata.omission.presentation.notifications.mappers.OmissionPushIntent
 import com.vitahealth.tata.preferences.domain.model.valueobjects.AccessibilityPreferences
@@ -68,6 +88,10 @@ class MainActivity : ComponentActivity() {
                 if (resources.configuration.locales[0].language != requested) recreate()
             }
 
+            val preparing by remember {
+                ApiClientFactory.serverPreparing(BuildConfig.API_BASE_URL)
+            }.collectAsState()
+
             SideEffect {
                 WindowCompat.getInsetsController(window, window.decorView).apply {
                     isAppearanceLightStatusBars = !preferences.darkTheme
@@ -85,12 +109,31 @@ class MainActivity : ComponentActivity() {
                         readingAssistance = preferences.readingAssistance,
                     )
             ) {
-                TataNavHost(
-                    container = container,
-                    modifier = Modifier.fillMaxSize().safeDrawingPadding(),
-                    pushDestination = pushDestination,
-                    onPushDestinationOpened = { pushDestination = null },
-                )
+                Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+                    if (preparing) {
+                        Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                if (!preferences.reducedMotion) {
+                                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                                }
+                                Text(
+                                    stringResource(R.string.backend_preparing),
+                                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                )
+                            }
+                        }
+                    }
+                    TataNavHost(
+                        container = container,
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        pushDestination = pushDestination,
+                        onPushDestinationOpened = { pushDestination = null },
+                    )
+                }
             }
         }
     }

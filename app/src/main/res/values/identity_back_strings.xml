@@ -1,3 +1,4 @@
 <resources>
     <string name="identity_back_to_welcome">Volver a la bienvenida</string>
+    <string name="backend_preparing">Preparando el servicio. Puede tardar un momento.</string>
 </resources>

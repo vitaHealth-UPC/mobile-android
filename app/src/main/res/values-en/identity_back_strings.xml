@@ -1,3 +1,4 @@
 <resources>
     <string name="identity_back_to_welcome">Back to welcome</string>
+    <string name="backend_preparing">Preparing the service. This may take a moment.</string>
 </resources>

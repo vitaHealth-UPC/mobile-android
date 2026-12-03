@@ -2,6 +2,8 @@ package com.vitahealth.tata.shared.infrastructure.network
 
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -19,6 +21,16 @@ object ApiClientFactory {
     }
 
     private val renderReadiness = ConcurrentHashMap<HttpUrl, RenderReadinessInterceptor>()
+
+    private val notPreparing = MutableStateFlow(false)
+
+    /** Exposes whether the public readiness probe is currently waiting for this server. */
+    fun serverPreparing(baseUrl: String): StateFlow<Boolean> {
+        val url = baseUrl.toHttpUrl()
+        return if (url.isHttps && url.host.endsWith(".onrender.com")) {
+            renderReadiness.computeIfAbsent(url, ::RenderReadinessInterceptor).isPreparing
+        } else notPreparing
+    }
 
     /** Reads credentials for each request so login, refresh and logout affect existing clients. */
     fun create(baseUrl: String, accessToken: () -> String?): Retrofit {
