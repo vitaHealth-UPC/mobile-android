@@ -25,9 +25,18 @@ fun MedicationManagementRoute(
     onOpenInventory: ((Medication) -> Unit)? = null,
     onCreateTreatment: (() -> Unit)? = null,
     loadStock: (suspend (String) -> Int?)? = null,
+    registrationRefreshToken: Int = 0,
 ) {
     val viewModel: MedicationManagementViewModel = viewModel(factory = factory)
     val state by viewModel.state.collectAsState()
+    var consumedRefreshToken by rememberSaveable { mutableStateOf(0) }
+    LaunchedEffect(registrationRefreshToken) {
+        if (registrationRefreshToken > consumedRefreshToken) {
+            consumedRefreshToken = registrationRefreshToken
+            viewModel.load()
+        }
+    }
+
     var initialRequestConsumed by rememberSaveable(initialDeactivationMedicationId) {
         mutableStateOf(false)
     }

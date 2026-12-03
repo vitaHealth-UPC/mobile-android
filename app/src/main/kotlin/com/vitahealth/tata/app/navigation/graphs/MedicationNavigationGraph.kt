@@ -3,6 +3,8 @@ package com.vitahealth.tata.app.navigation.graphs
 import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -69,7 +71,11 @@ internal fun NavGraphBuilder.medicationDestinations(
                 RootDestination.MedicationManagement.deactivateMedicationIdArgument
             )?.takeIf(String::isNotBlank)
         val stockQuery = remember(backStackEntry) { container.inventoryStockQueryHandler() }
+        val refreshToken by backStackEntry.savedStateHandle
+            .getStateFlow("catalogRegistration", 0)
+            .collectAsState()
         MedicationManagementRoute(
+            registrationRefreshToken = refreshToken,
             onCreateTreatment = {
                 navController.navigate(RootDestination.TreatmentPlan.createRoute(caregiverId, olderAdultId, olderAdultName))
             },
@@ -173,13 +179,20 @@ internal fun NavGraphBuilder.medicationDestinations(
                         registerInitialStock(RegisterInitialInventoryCommand(id, quantity, threshold)) is AppResult.Success
                     },
                 ),
-            onRegistered = { medication, draft ->
+            onRegistered = registered@{ medication, draft ->
                 if (draft.initialStockSaved == false) {
                     Toast.makeText(
                         context,
                         "Medicamento registrado. Puedes añadir el stock en Inventario.",
                         Toast.LENGTH_LONG,
                     ).show()
+                }
+                val previous = navController.previousBackStackEntry
+                if (previous?.destination?.route == RootDestination.MedicationManagement.route) {
+                    val saved = previous.savedStateHandle
+                    saved["catalogRegistration"] = (saved.get<Int>("catalogRegistration") ?: 0) + 1
+                    navController.popBackStack()
+                    return@registered
                 }
                 navController.navigate(
                     RootDestination.TreatmentCreation.createRoute(
