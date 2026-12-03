@@ -13,10 +13,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -46,6 +48,8 @@ import com.vitahealth.tata.shared.presentation.designsystem.components.TataButto
 import com.vitahealth.tata.shared.presentation.designsystem.components.TataCard
 import com.vitahealth.tata.shared.presentation.designsystem.components.TataFormField
 import com.vitahealth.tata.shared.presentation.designsystem.theme.TataLavender
+import com.vitahealth.tata.shared.presentation.designsystem.theme.TataMint
+import com.vitahealth.tata.shared.presentation.designsystem.theme.tataCardColor
 import com.vitahealth.tata.shared.presentation.designsystem.theme.tataTonalColor
 import com.vitahealth.tata.shared.presentation.designsystem.theme.tataBackgroundColor
 import com.vitahealth.tata.shared.presentation.designsystem.theme.tataMutedColor
@@ -201,6 +205,37 @@ internal fun TreatmentPlanScreen(
                     viewModel::activate,
                     enabled = !state.saving && selected.isNotEmpty(),
                 )
+                if (!locked) {
+                    TextButton(onClick = ::back, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                        Text(stringResource(R.string.treatment_plan_back))
+                    }
+                }
+                val previewTimes = selected.singleOrNull()?.let { regimens.getValue(it.id).scheduledTimes }.orEmpty()
+                if (previewTimes.isNotEmpty()) PlanAgendaPreview(previewTimes)
+            }
+        }
+    }
+}
+
+/** Displays the configured times for one medication before activation. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PlanAgendaPreview(times: List<String>) {
+    TataCard(Modifier.fillMaxWidth(), containerColor = tataTonalColor(TataMint)) {
+        Text(
+            stringResource(R.string.treatment_plan_agenda_preview),
+            color = tataTextColor(),
+            fontWeight = FontWeight.SemiBold,
+        )
+        FlowRow(
+            modifier = Modifier.padding(top = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            times.forEach { time ->
+                Surface(shape = RoundedCornerShape(12.dp), color = tataCardColor()) {
+                    Text(time, Modifier.padding(horizontal = 12.dp, vertical = 8.dp), color = tataTextColor())
+                }
             }
         }
     }

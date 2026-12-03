@@ -80,4 +80,5 @@
     <string name="treatment_plan_instructions">Indicaciones</string>
     <string name="treatment_plan_activation_failed">No se pudo activar este medicamento. Puedes reintentar.</string>
     <string name="treatment_plan_back">Atrás</string>
+    <string name="treatment_plan_agenda_preview">Vista previa de agenda</string>
 </resources>

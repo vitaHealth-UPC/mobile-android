@@ -390,6 +390,7 @@ class TesterParityCaptureTest {
         compose.onNode(hasText("Revisar") and hasClickAction()).performScrollTo().performClick()
         compose.onNodeWithText("Losartán 50 mg").assertExists()
         compose.onNodeWithText("Avisar después de 10 min").assertExists()
+        compose.onNodeWithText("Vista previa de agenda").assertExists()
         capture("plan-review")
     }
 

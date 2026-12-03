@@ -80,4 +80,5 @@
     <string name="treatment_plan_instructions">Instructions</string>
     <string name="treatment_plan_activation_failed">This medication could not be activated. You can try again.</string>
     <string name="treatment_plan_back">Back</string>
+    <string name="treatment_plan_agenda_preview">Schedule preview</string>
 </resources>
