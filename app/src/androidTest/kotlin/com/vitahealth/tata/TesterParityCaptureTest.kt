@@ -25,6 +25,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.assertCountEquals
@@ -75,6 +76,7 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.time.Instant
 import java.time.LocalTime
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -159,6 +161,42 @@ class TesterParityCaptureTest {
         capture("inventory-top")
         compose.onNodeWithText("Movimientos").performScrollTo()
         capture("inventory-movements")
+    }
+
+    @Test
+    fun initialStockCorrectionSubmitsTheUpdatedThreshold() {
+        val timestamp = Instant.parse("2026-11-20T10:00:00Z")
+        val stock = InventoryStockReadModel(
+            medicationId = "med",
+            remainingStock = 30,
+            replenishmentThreshold = 2,
+            status = StockStatus.fromLowStockFlag(false),
+            batches = listOf(InventoryBatch("initial", 30, timestamp)),
+            createdAt = timestamp,
+            updatedAt = timestamp,
+            latestReceiptCorrectable = true,
+        )
+        var corrected: Triple<String, Int, Int?>? = null
+        render {
+            InventoryScreen(
+                state = InventoryUiState.Ready(stock, "Losartán 50 mg", "unidades"),
+                onInitialQuantityChange = {},
+                onThresholdChange = {},
+                onDefineInitial = {},
+                onReplenishmentChange = {},
+                onSaveReplenishment = {},
+                onRetry = {},
+                olderAdultName = "Rosa",
+                onCorrectReceipt = { id, quantity, _, threshold ->
+                    corrected = Triple(id, quantity, threshold)
+                },
+            )
+        }
+        compose.onNodeWithText("Corregir stock inicial").performScrollTo().performClick()
+        capture("initial-stock-correction")
+        compose.onNode(hasText("2") and hasSetTextAction()).performTextReplacement("5")
+        compose.onNodeWithText("Guardar corrección").performClick()
+        compose.runOnIdle { assertEquals(Triple("initial", 30, 5), corrected) }
     }
 
     @Test

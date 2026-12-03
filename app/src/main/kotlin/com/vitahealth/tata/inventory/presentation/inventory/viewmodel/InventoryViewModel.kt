@@ -155,10 +155,10 @@ class InventoryViewModel(
         }
     }
 
-    fun correctLatestReceipt(batchId: String, quantity: Int, lot: String) {
+    fun correctLatestReceipt(batchId: String, quantity: Int, lot: String, threshold: Int?) {
         val current = _state.value as? InventoryUiState.Ready ?: return
         val repository = receiptRepository ?: return
-        if (current.submitting || quantity <= 0) return
+        if (current.submitting || quantity <= 0 || (threshold != null && threshold < 0)) return
         val latest = current.stock.batches.maxByOrNull { it.registeredAt }
         if (!current.stock.latestReceiptCorrectable || latest?.id != batchId) return
         _state.value = current.copy(
@@ -169,7 +169,7 @@ class InventoryViewModel(
         )
         viewModelScope.launch {
             val result = repository.correctLatestReceipt(
-                medicationId, batchId, quantity, lot.trim().takeIf(String::isNotEmpty), null,
+                medicationId, batchId, quantity, lot.trim().takeIf(String::isNotEmpty), threshold,
             )
             currentCoroutineContext().ensureActive()
             _state.value = when (result) {

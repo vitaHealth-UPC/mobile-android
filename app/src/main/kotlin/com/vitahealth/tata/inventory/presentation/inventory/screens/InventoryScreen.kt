@@ -42,7 +42,7 @@ fun InventoryScreen(
     onTabSelected: (CaregiverTab) -> Unit = {},
     onSignIn: (() -> Unit)? = null,
     onBack: (() -> Unit)? = null,
-    onCorrectReceipt: ((String, Int, String) -> Unit)? = null,
+    onCorrectReceipt: ((String, Int, String, Int?) -> Unit)? = null,
 ) {
     Column(modifier.fillMaxSize().background(tataBackgroundColor())) {
         Column(

@@ -66,4 +66,6 @@
     <string name="inventory_save_correction">Guardar corrección</string>
     <string name="inventory_receipt_corrected">Ingreso corregido</string>
     <string name="inventory_error_receipt_not_correctable">Este ingreso ya no se puede corregir. Actualiza el inventario para consultar el último movimiento.</string>
+    <string name="inventory_correct_initial">Corregir stock inicial</string>
+    <string name="inventory_correction_threshold">Avisar cuando queden</string>
 </resources>
