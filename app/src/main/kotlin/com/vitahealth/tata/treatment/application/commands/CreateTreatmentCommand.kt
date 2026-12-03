@@ -5,4 +5,5 @@ data class CreateTreatmentCommand(
     val caregiverId: String,
     val olderAdultId: String,
     val name: String,
+    val planId: String? = null,
 )

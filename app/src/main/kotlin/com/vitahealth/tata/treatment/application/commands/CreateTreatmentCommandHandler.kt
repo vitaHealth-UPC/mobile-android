@@ -25,6 +25,7 @@ class CreateTreatmentCommandHandler(private val repository: TreatmentRepository)
                     caregiverId = caregiverId,
                     olderAdultId = olderAdultId,
                     name = name,
+                    planId = command.planId?.trim()?.takeIf { it.isNotEmpty() },
                 )
         ) {
             is AppResult.Success -> {

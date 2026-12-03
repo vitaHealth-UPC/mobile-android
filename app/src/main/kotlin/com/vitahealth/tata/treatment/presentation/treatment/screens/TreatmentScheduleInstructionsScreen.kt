@@ -274,10 +274,11 @@ private val HourMinute: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ScheduleTimes(
+internal fun ScheduleTimes(
     times: List<LocalTime>,
     removable: Boolean,
     onRemove: (LocalTime) -> Unit,
+    enabled: Boolean = true,
 ) {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -289,6 +290,7 @@ private fun ScheduleTimes(
             InputChip(
                 selected = false,
                 onClick = { if (removable) onRemove(time) },
+                enabled = enabled,
                 label = { Text(label, fontWeight = FontWeight.SemiBold) },
                 trailingIcon =
                     if (removable) {
@@ -306,7 +308,7 @@ private fun ScheduleTimes(
     }
 }
 
-private fun pickScheduleTime(context: Context, initial: LocalTime, onPicked: (LocalTime) -> Unit) {
+internal fun pickScheduleTime(context: Context, initial: LocalTime, onPicked: (LocalTime) -> Unit) {
     TimePickerDialog(
             context,
             { _, hour, minute -> onPicked(LocalTime.of(hour, minute)) },

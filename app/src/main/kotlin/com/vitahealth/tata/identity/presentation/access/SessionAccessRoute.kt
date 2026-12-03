@@ -2,6 +2,7 @@ package com.vitahealth.tata.identity.presentation.access
 
 import android.app.Activity
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -30,6 +31,7 @@ fun SessionAccessRoute(
     recovery: PasswordRecovery? = null,
     socialCredentials: SocialCredentialLauncher? = null,
     onAdultAccess: (() -> Unit)? = null,
+    onBack: (() -> Unit)? = null,
 ) {
     val vm: SessionAccessViewModel = viewModel(factory = factory)
     val state by vm.state.collectAsState()
@@ -65,6 +67,10 @@ fun SessionAccessRoute(
         }
     }
 
+    BackHandler(enabled = onBack != null) {
+        if (!state.busy && !requestingSocial) onBack?.invoke()
+    }
+
     SessionAccessScreen(
         state,
         vm::email,
@@ -79,6 +85,7 @@ fun SessionAccessRoute(
         onFacebook = { attemptSocial(SocialProvider.FACEBOOK) },
         socialBusy = requestingSocial,
         onAdultAccess = onAdultAccess,
+        onBack = onBack,
 
     )
     if (recovering && recovery != null) {

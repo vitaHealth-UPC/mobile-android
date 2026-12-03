@@ -7,7 +7,13 @@ import com.vitahealth.tata.treatment.domain.model.valueobjects.TreatmentStatus
 /** Maps validated treatment identity and a recognized lifecycle state. */
 internal fun TreatmentResponse.toDomain(status: TreatmentStatus): Treatment {
     require(id.isNotBlank() && olderAdultId.isNotBlank() && name.isNotBlank())
-    return Treatment(id = id, olderAdultId = olderAdultId, name = name, status = status)
+    return Treatment(
+        id = id,
+        olderAdultId = olderAdultId,
+        name = name,
+        status = status,
+        planId = planId?.takeIf { it.isNotBlank() } ?: id,
+    )
 }
 
 /** Projects optional regimen details without inventing a configuration for a draft. */
@@ -29,5 +35,6 @@ internal fun TreatmentResponse.toDetailReadModel(
         instructions = instructions.orEmpty(),
         reminderLeadMinutes = reminderLeadMinutes,
         followUpDelayMinutes = followUpDelayMinutes,
+        planId = treatment.planId,
     )
 }

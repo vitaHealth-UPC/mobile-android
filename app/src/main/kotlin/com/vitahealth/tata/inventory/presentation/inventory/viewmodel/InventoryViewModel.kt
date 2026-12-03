@@ -3,6 +3,7 @@ package com.vitahealth.tata.inventory.presentation.inventory.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.vitahealth.tata.inventory.application.ports.InventoryRepository
 import com.vitahealth.tata.inventory.application.queries.GetInventoryStockQuery
 import com.vitahealth.tata.inventory.application.queries.GetInventoryStockQueryHandler
 import com.vitahealth.tata.inventory.application.commands.RegisterInitialInventoryCommand
@@ -26,6 +27,7 @@ class InventoryViewModel(
     private val getStockHandler: GetInventoryStockQueryHandler,
     private val registerInitialHandler: RegisterInitialInventoryCommandHandler,
     private val registerReplenishmentHandler: RegisterReplenishmentCommandHandler,
+    private val receiptRepository: InventoryRepository? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow<InventoryUiState>(InventoryUiState.Loading)
     val state: StateFlow<InventoryUiState> = _state.asStateFlow()
@@ -153,6 +155,41 @@ class InventoryViewModel(
         }
     }
 
+    fun correctLatestReceipt(batchId: String, quantity: Int, lot: String, threshold: Int?) {
+        val current = _state.value as? InventoryUiState.Ready ?: return
+        val repository = receiptRepository ?: return
+        if (current.submitting || quantity <= 0 || (threshold != null && threshold < 0)) return
+        val latest = current.stock.batches.maxByOrNull { it.registeredAt }
+        if (!current.stock.latestReceiptCorrectable || latest?.id != batchId) return
+        _state.value = current.copy(
+            submitting = true,
+            correctionErrorCode = null,
+            justCorrected = false,
+            justRegistered = false,
+        )
+        viewModelScope.launch {
+            val result = repository.correctLatestReceipt(
+                medicationId, batchId, quantity, lot.trim().takeIf(String::isNotEmpty), threshold,
+            )
+            currentCoroutineContext().ensureActive()
+            _state.value = when (result) {
+                is AppResult.Success -> current.copy(
+                    stock = result.value,
+                    correctionErrorCode = null,
+                    justCorrected = true,
+                    justRegistered = false,
+                )
+                is AppResult.Failure ->
+                    if (InventoryUiState.Error(result.code).blocksEditing) InventoryUiState.Error(result.code)
+                    else current.copy(
+                        correctionErrorCode = result.code ?: "REQUEST_FAILED",
+                        justCorrected = false,
+                        justRegistered = false,
+                    )
+            }
+        }
+    }
+
     private fun load() {
         when (val current = _state.value) {
             is InventoryUiState.Ready -> if (current.submitting) return
@@ -209,6 +246,7 @@ class InventoryViewModel(
         private val getStockHandler: GetInventoryStockQueryHandler,
         private val registerInitialHandler: RegisterInitialInventoryCommandHandler,
         private val registerReplenishmentHandler: RegisterReplenishmentCommandHandler,
+        private val receiptRepository: InventoryRepository? = null,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -220,6 +258,7 @@ class InventoryViewModel(
                 getStockHandler = getStockHandler,
                 registerInitialHandler = registerInitialHandler,
                 registerReplenishmentHandler = registerReplenishmentHandler,
+                receiptRepository = receiptRepository,
             )
                 as T
         }

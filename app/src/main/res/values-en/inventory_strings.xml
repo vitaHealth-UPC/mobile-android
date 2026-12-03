@@ -62,4 +62,10 @@
     <string name="inventory_movement_initial">Initial stock</string>
     <string name="inventory_movement_replenishment">Replenishment</string>
     <string name="inventory_movement_consumption">Confirmed intakes</string>
+    <string name="inventory_correct_receipt">Correct latest receipt</string>
+    <string name="inventory_save_correction">Save correction</string>
+    <string name="inventory_receipt_corrected">Receipt corrected</string>
+    <string name="inventory_error_receipt_not_correctable">This receipt can no longer be corrected. Refresh the inventory to see the latest movement.</string>
+    <string name="inventory_correct_initial">Correct initial stock</string>
+    <string name="inventory_correction_threshold">Alert when stock reaches</string>
 </resources>

@@ -32,6 +32,8 @@ sealed interface InventoryUiState {
         val submitting: Boolean = false,
         val replenishmentErrorCode: String? = null,
         val justRegistered: Boolean = false,
+        val correctionErrorCode: String? = null,
+        val justCorrected: Boolean = false,
     ) : InventoryUiState
 
     /** Failure that replaces stock and forms when access is no longer valid. */

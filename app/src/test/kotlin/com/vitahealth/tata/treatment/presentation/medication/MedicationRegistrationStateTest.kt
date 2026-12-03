@@ -26,6 +26,7 @@ class MedicationRegistrationStateTest {
                 caregiverId: String,
                 olderAdultId: String,
                 name: String,
+                planId: String?,
             ): AppResult<Treatment> = error("Restoration must not create a treatment")
         }
 

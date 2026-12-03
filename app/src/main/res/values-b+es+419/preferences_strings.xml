@@ -22,7 +22,7 @@
 
     <string name="accessibility_saved_title">Preferencia guardada</string>
     <string name="accessibility_large_text_saved">El tamaño ampliado se conservará en próximos ingresos.</string>
-    <string name="accessibility_standard_text_saved">El tamaño estándar se conservará en próximos ingresos.</string>
+    <string name="accessibility_standard_text_saved">El tamaño seleccionado se conservará en próximos ingresos.</string>
     <string name="accessibility_contrast_saved">Textos, bordes y controles usan contraste reforzado.</string>
     <string name="accessibility_standard_contrast_saved">Se restableció el contraste estándar.</string>
     <string name="accessibility_motion_saved">Las pantallas cambian sin animación.</string>
@@ -94,4 +94,9 @@
     <string name="accessibility_dark_theme_subtitle">Reduce el brillo de la pantalla</string>
     <string name="accessibility_dark_theme_saved">Tema oscuro activado.</string>
     <string name="accessibility_light_theme_saved">Tema claro activado.</string>
+    <string name="accessibility_text_size_title">Tamaño del texto</string>
+    <string name="accessibility_text_size_small">Pequeño</string>
+    <string name="accessibility_text_size_medium">Mediano</string>
+    <string name="accessibility_text_size_large">Grande</string>
+    <string name="accessibility_text_size_extra_large">Muy grande</string>
 </resources>

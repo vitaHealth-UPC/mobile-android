@@ -88,6 +88,7 @@ class RegisterMedicationCommandHandlerTest {
             caregiverId: String,
             olderAdultId: String,
             name: String,
+            planId: String?,
         ): AppResult<Treatment> = error("not used")
     }
 }

@@ -56,6 +56,15 @@ class CreateTreatmentCommandHandlerTest {
     }
 
     @Test
+    fun secondMedicationDraftKeepsTheExistingPlan() = runBlocking {
+        val handler = CreateTreatmentCommandHandler(FakeTreatmentRepository())
+        val result = handler(CreateTreatmentCommand("caregiver-1", "adult-1", "Control", " plan-1 "))
+
+        assertTrue(result is AppResult.Success)
+        assertEquals("plan-1", (result as AppResult.Success).value.planId)
+    }
+
+    @Test
     fun unexpectedInitialStateIsRejected() = runBlocking {
         val repository = FakeTreatmentRepository(status = TreatmentStatus.ACTIVE)
         val handler = CreateTreatmentCommandHandler(repository)
@@ -92,6 +101,7 @@ class CreateTreatmentCommandHandlerTest {
             caregiverId: String,
             olderAdultId: String,
             name: String,
+            planId: String?,
         ): AppResult<Treatment> {
             called = true
             this.caregiverId = caregiverId
@@ -103,6 +113,7 @@ class CreateTreatmentCommandHandlerTest {
                     olderAdultId = olderAdultId,
                     name = name,
                     status = status,
+                    planId = planId ?: "treatment-1",
                 )
             )
         }

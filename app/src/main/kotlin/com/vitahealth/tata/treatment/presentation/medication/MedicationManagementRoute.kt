@@ -1,11 +1,13 @@
 package com.vitahealth.tata.treatment.presentation.medication
 
+import com.vitahealth.tata.treatment.domain.model.entities.Medication
 import com.vitahealth.tata.treatment.presentation.medication.screens.MedicationManagementScreen
 import com.vitahealth.tata.treatment.presentation.medication.viewmodel.MedicationManagementViewModel
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.collectAsState
@@ -20,9 +22,21 @@ fun MedicationManagementRoute(
     onAddMedication: () -> Unit,
     modifier: Modifier = Modifier,
     initialDeactivationMedicationId: String? = null,
+    onOpenInventory: ((Medication) -> Unit)? = null,
+    onCreateTreatment: (() -> Unit)? = null,
+    loadStock: (suspend (String) -> Int?)? = null,
+    registrationRefreshToken: Int = 0,
 ) {
     val viewModel: MedicationManagementViewModel = viewModel(factory = factory)
     val state by viewModel.state.collectAsState()
+    var consumedRefreshToken by rememberSaveable { mutableStateOf(0) }
+    LaunchedEffect(registrationRefreshToken) {
+        if (registrationRefreshToken > consumedRefreshToken) {
+            consumedRefreshToken = registrationRefreshToken
+            viewModel.load()
+        }
+    }
+
     var initialRequestConsumed by rememberSaveable(initialDeactivationMedicationId) {
         mutableStateOf(false)
     }
@@ -53,7 +67,23 @@ fun MedicationManagementRoute(
         }
     }
 
+    val activeIds = state.medications.filter { it.active }.map { it.id }
+    val canReadStock = !state.accessDenied && !state.loadFailed && !state.isLoading
+    val stockByMedication by produceState(emptyMap<String, Int>(), activeIds, canReadStock) {
+        value = emptyMap()
+        if (canReadStock && loadStock != null) {
+            for (medicationId in activeIds) {
+                val stock = loadStock(medicationId) ?: continue
+                value = value + (medicationId to stock)
+            }
+        }
+    }
+
     MedicationManagementScreen(
+        onOpenInventory = onOpenInventory,
+        onCreateTreatment = onCreateTreatment,
+        stockByMedication = stockByMedication,
+        canShowStock = loadStock != null,
         state = state,
         onBack = onBack,
         onRetry = viewModel::load,

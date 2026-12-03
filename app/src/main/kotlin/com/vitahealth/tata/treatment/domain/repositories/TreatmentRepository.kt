@@ -17,5 +17,6 @@ interface TreatmentRepository {
         caregiverId: String,
         olderAdultId: String,
         name: String,
+        planId: String? = null,
     ): AppResult<Treatment>
 }

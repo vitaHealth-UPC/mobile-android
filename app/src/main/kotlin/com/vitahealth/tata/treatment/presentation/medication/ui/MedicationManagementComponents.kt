@@ -101,6 +101,8 @@ internal fun MedicationCard(
     onDeactivate: () -> Unit,
     onReactivate: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
+    remainingStock: Int? = null,
+    onOpenInventory: (() -> Unit)? = null,
 ) {
     TataCard(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -141,10 +143,19 @@ internal fun MedicationCard(
                     onDeactivate = onDeactivate,
                     onReactivate = onReactivate,
                     onDelete = onDelete,
+                    onOpenInventory = onOpenInventory,
                 )
             }
         }
 
+        if (medication.active && remainingStock != null) {
+            Text(
+                text = stringResource(R.string.medications_stock_count, remainingStock),
+                style = MaterialTheme.typography.bodySmall,
+                color = tataMutedColor(),
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
         if (draft != null) {
             Spacer(Modifier.height(12.dp))
             TataFormField(
@@ -194,6 +205,7 @@ private fun MedicationActionsMenu(
     onDeactivate: () -> Unit,
     onReactivate: (() -> Unit)?,
     onDelete: (() -> Unit)?,
+    onOpenInventory: (() -> Unit)?,
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
@@ -206,6 +218,15 @@ private fun MedicationActionsMenu(
             )
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            if (active && onOpenInventory != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.medications_open_inventory)) },
+                    onClick = {
+                        expanded = false
+                        onOpenInventory()
+                    },
+                )
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.medications_edit)) },
                 onClick = {

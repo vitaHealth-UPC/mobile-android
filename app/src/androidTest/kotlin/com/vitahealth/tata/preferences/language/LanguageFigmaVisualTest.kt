@@ -35,7 +35,7 @@ class LanguageFigmaVisualTest {
                     AccessibilityScreen(
                         state = AccessibilityUiState(appLanguage = language),
                         onBack = {},
-                        onLargeTextChange = {},
+                        onTextSizeChange = {},
                         onHighContrastChange = {},
                         onReducedMotionChange = {},
                         onVoiceConfirmationChange = {},

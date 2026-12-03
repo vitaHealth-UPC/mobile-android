@@ -13,4 +13,5 @@ data class TreatmentResponse(
     val instructions: String?,
     val reminderLeadMinutes: Int?,
     val followUpDelayMinutes: Int? = null,
+    val planId: String? = null,
 )

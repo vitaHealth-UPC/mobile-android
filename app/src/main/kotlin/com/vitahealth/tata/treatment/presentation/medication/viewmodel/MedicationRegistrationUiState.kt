@@ -15,4 +15,8 @@ data class MedicationRegistrationUiState(
     val isLoading: Boolean = false,
     val registeredMedication: Medication? = null,
     val errorMessage: String? = null,
+    val allowsInitialStock: Boolean = false,
+    val initialQuantity: String = "",
+    val initialThreshold: String = "",
+    val initialStockSaved: Boolean? = null,
 )

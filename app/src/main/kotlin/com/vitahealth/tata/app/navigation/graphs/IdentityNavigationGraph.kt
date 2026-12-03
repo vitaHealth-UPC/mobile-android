@@ -82,6 +82,14 @@ internal fun NavGraphBuilder.identityDestinations(
                     popUpTo(RootDestination.SessionAccess.route) { inclusive = true }
                 }
             },
+            onBack = {
+                if (!navController.popBackStack(RootDestination.Onboarding.route, inclusive = false)) {
+                    navController.navigate(RootDestination.Onboarding.route) {
+                        popUpTo(RootDestination.SessionAccess.route) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
+            },
             onRegister = { navController.navigate(RootDestination.CaregiverRegistration.route) },
             onPin = {
                 profile?.let {

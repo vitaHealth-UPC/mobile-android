@@ -12,12 +12,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.assertCountEquals
@@ -50,6 +58,8 @@ import com.vitahealth.tata.shared.common.result.AppResult
 import com.vitahealth.tata.shared.presentation.designsystem.accessibility.TataAccessibility
 import com.vitahealth.tata.shared.presentation.designsystem.theme.TataTheme
 import com.vitahealth.tata.treatment.domain.model.entities.Medication
+import com.vitahealth.tata.treatment.infrastructure.di.TreatmentDependencies
+import com.vitahealth.tata.treatment.presentation.treatment.screens.TreatmentPlanScreen
 import com.vitahealth.tata.treatment.presentation.medication.screens.MedicationManagementScreen
 import com.vitahealth.tata.treatment.presentation.medication.viewmodel.MedicationManagementMessage
 import com.vitahealth.tata.treatment.presentation.medication.viewmodel.MedicationManagementUiState
@@ -57,8 +67,16 @@ import com.vitahealth.tata.treatment.presentation.treatment.screens.TreatmentDos
 import com.vitahealth.tata.treatment.presentation.treatment.screens.TreatmentScheduleInstructionsScreen
 import com.vitahealth.tata.treatment.presentation.treatment.viewmodel.TreatmentDoseFrequencyUiState
 import com.vitahealth.tata.treatment.presentation.treatment.viewmodel.TreatmentScheduleInstructionsUiState
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
 import java.time.Instant
 import java.time.LocalTime
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -143,6 +161,42 @@ class TesterParityCaptureTest {
         capture("inventory-top")
         compose.onNodeWithText("Movimientos").performScrollTo()
         capture("inventory-movements")
+    }
+
+    @Test
+    fun initialStockCorrectionSubmitsTheUpdatedThreshold() {
+        val timestamp = Instant.parse("2026-11-20T10:00:00Z")
+        val stock = InventoryStockReadModel(
+            medicationId = "med",
+            remainingStock = 30,
+            replenishmentThreshold = 2,
+            status = StockStatus.fromLowStockFlag(false),
+            batches = listOf(InventoryBatch("initial", 30, timestamp)),
+            createdAt = timestamp,
+            updatedAt = timestamp,
+            latestReceiptCorrectable = true,
+        )
+        var corrected: Triple<String, Int, Int?>? = null
+        render {
+            InventoryScreen(
+                state = InventoryUiState.Ready(stock, "Losartán 50 mg", "unidades"),
+                onInitialQuantityChange = {},
+                onThresholdChange = {},
+                onDefineInitial = {},
+                onReplenishmentChange = {},
+                onSaveReplenishment = {},
+                onRetry = {},
+                olderAdultName = "Rosa",
+                onCorrectReceipt = { id, quantity, _, threshold ->
+                    corrected = Triple(id, quantity, threshold)
+                },
+            )
+        }
+        compose.onNodeWithText("Corregir stock inicial").performScrollTo().performClick()
+        capture("initial-stock-correction")
+        compose.onNode(hasText("2") and hasSetTextAction()).performTextReplacement("5")
+        compose.onNodeWithText("Guardar corrección").performClick()
+        compose.runOnIdle { assertEquals(Triple("initial", 30, 5), corrected) }
     }
 
     @Test
@@ -301,6 +355,45 @@ class TesterParityCaptureTest {
         capture("frequency-picker")
     }
 
+    @Test
+    fun treatmentPlanSelectionAndReview() {
+        val client = OkHttpClient.Builder().addInterceptor { chain ->
+            val request = chain.request()
+            check(request.method == "GET" && request.url.encodedPath.endsWith("/medications"))
+            Response.Builder()
+                .request(request)
+                .protocol(Protocol.HTTP_1_1)
+                .code(200)
+                .message("OK")
+                .body(
+                    """[{"id":"losartan","olderAdultId":"adult","name":"Losartán","presentation":"50 mg","active":true}]"""
+                        .toResponseBody("application/json".toMediaType())
+                )
+                .build()
+        }.build()
+        val retrofit = Retrofit.Builder().baseUrl("https://tata.test/")
+            .client(client).addConverterFactory(GsonConverterFactory.create()).build()
+        val factory = TreatmentDependencies(retrofit).treatmentPlanViewModelFactory("caregiver", "adult")
+        render { TreatmentPlanScreen(factory, "Rosa", {}, {}) }
+
+        compose.onNode(hasSetTextAction()).performTextInput("Control de presión")
+        compose.onNodeWithText("Agregar medicamento al tratamiento").performScrollTo().performClick()
+        compose.onNodeWithText("Losartán").performClick()
+        capture("plan-medication-picker")
+        compose.onNodeWithTag("treatment-medication-selection-confirm").performScrollTo().performClick()
+        compose.onNodeWithText("Siguiente").performScrollTo().performClick()
+        compose.onNodeWithText("Seleccionar dosis").performScrollTo().performClick()
+        compose.onNodeWithText("1 tableta").performScrollTo().performClick()
+        compose.onNode(hasSetTextAction()).performScrollTo().performTextInput("Con agua")
+        compose.onNodeWithText("Siguiente").performScrollTo().performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("10")
+        compose.onNode(hasText("Revisar") and hasClickAction()).performScrollTo().performClick()
+        compose.onNodeWithText("Losartán 50 mg").assertExists()
+        compose.onNodeWithText("Avisar después de 10 min").assertExists()
+        compose.onNodeWithText("Vista previa de agenda").assertExists()
+        capture("plan-review")
+    }
+
     private fun render(content: @Composable () -> Unit) {
         compose.setContent {
             val original = LocalContext.current
@@ -319,7 +412,12 @@ class TesterParityCaptureTest {
         compose.waitForIdle()
         Thread.sleep(400)
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot()) { name }
+        val bitmap = instrumentation.uiAutomation?.takeScreenshot() ?: run {
+            val roots = compose.onAllNodes(isRoot())
+            val foreground = roots.fetchSemanticsNodes().lastIndex
+            check(foreground >= 0) { "Missing Compose content for $name" }
+            roots[foreground].captureToImage().asAndroidBitmap()
+        }
         val resolver = instrumentation.targetContext.contentResolver
         val uri =
             requireNotNull(

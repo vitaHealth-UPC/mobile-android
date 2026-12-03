@@ -29,6 +29,7 @@ fun InventoryRoute(
         onDefineInitial = viewModel::defineInitialInventory,
         onReplenishmentChange = viewModel::onReplenishmentQuantityChange,
         onSaveReplenishment = viewModel::saveReplenishment,
+        onCorrectReceipt = viewModel::correctLatestReceipt,
         onLotChange = viewModel::onLotChange,
         onRetry = viewModel::retry,
         onSignIn = onSignIn,

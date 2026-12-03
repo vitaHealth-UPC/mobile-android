@@ -22,7 +22,7 @@
 
     <string name="accessibility_saved_title">Preference saved</string>
     <string name="accessibility_large_text_saved">The larger text will be kept the next time you open the app.</string>
-    <string name="accessibility_standard_text_saved">The standard text size will be kept the next time you open the app.</string>
+    <string name="accessibility_standard_text_saved">The selected text size will be kept the next time you open the app.</string>
     <string name="accessibility_contrast_saved">Text, borders and controls use enhanced contrast.</string>
     <string name="accessibility_standard_contrast_saved">Standard contrast was restored.</string>
     <string name="accessibility_motion_saved">Screens change without animation.</string>
@@ -94,4 +94,9 @@
     <string name="accessibility_dark_theme_subtitle">Reduces screen brightness</string>
     <string name="accessibility_dark_theme_saved">Dark theme enabled.</string>
     <string name="accessibility_light_theme_saved">Light theme enabled.</string>
+    <string name="accessibility_text_size_title">Text size</string>
+    <string name="accessibility_text_size_small">Small</string>
+    <string name="accessibility_text_size_medium">Medium</string>
+    <string name="accessibility_text_size_large">Large</string>
+    <string name="accessibility_text_size_extra_large">Extra large</string>
 </resources>

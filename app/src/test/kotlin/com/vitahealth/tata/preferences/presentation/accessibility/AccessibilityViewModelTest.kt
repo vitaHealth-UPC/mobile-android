@@ -85,7 +85,7 @@ class AccessibilityViewModelTest {
     fun turningLargeTextOnSavesItAndShowsTheConfirmation() {
         val model = viewModel()
 
-        model.onLargeTextChange(true)
+        model.onTextSizeChange(TextSizeLevel.LARGE)
 
         assertTrue(model.state.value.preferences.largeTextEnabled)
         assertEquals(AccessibilityMessage.LargeTextSaved, model.state.value.message)
@@ -97,7 +97,7 @@ class AccessibilityViewModelTest {
         local.setInitialLarge()
         val model = viewModel()
 
-        model.onLargeTextChange(false)
+        model.onTextSizeChange(TextSizeLevel.MEDIUM)
 
         assertEquals(TextSizeLevel.MEDIUM, model.state.value.preferences.textSize)
         assertEquals(AccessibilityMessage.StandardTextSaved, model.state.value.message)
@@ -108,7 +108,7 @@ class AccessibilityViewModelTest {
         val model = viewModel()
         remote.failWith = NetworkDown
 
-        model.onLargeTextChange(true)
+        model.onTextSizeChange(TextSizeLevel.LARGE)
 
         assertTrue(model.state.value.preferences.largeTextEnabled)
         assertEquals(AccessibilityMessage.SavedOffline, model.state.value.message)
@@ -120,7 +120,7 @@ class AccessibilityViewModelTest {
         val model = viewModel()
         remote.failWith = RejectedByServer
 
-        model.onLargeTextChange(true)
+        model.onTextSizeChange(TextSizeLevel.LARGE)
 
         assertFalse(model.state.value.preferences.largeTextEnabled)
         assertEquals(AccessibilityMessage.ErrorRejected, model.state.value.message)
@@ -130,9 +130,9 @@ class AccessibilityViewModelTest {
     @Test
     fun repeatingTheCurrentValueDoesNotCallTheBackendAgain() {
         val model = viewModel()
-        model.onLargeTextChange(true)
+        model.onTextSizeChange(TextSizeLevel.LARGE)
 
-        model.onLargeTextChange(true)
+        model.onTextSizeChange(TextSizeLevel.LARGE)
 
         assertEquals(1, remote.textSizeCalls.size)
     }
@@ -140,10 +140,10 @@ class AccessibilityViewModelTest {
     @Test
     fun aNewChangeReplacesThePreviousMessage() {
         val model = viewModel()
-        model.onLargeTextChange(true)
+        model.onTextSizeChange(TextSizeLevel.LARGE)
         remote.failWith = NetworkDown
 
-        model.onLargeTextChange(false)
+        model.onTextSizeChange(TextSizeLevel.MEDIUM)
 
         assertEquals(AccessibilityMessage.SavedOffline, model.state.value.message)
     }

@@ -45,12 +45,13 @@ class RemoteTreatmentRepository(private val api: TreatmentApiService) : Treatmen
         caregiverId: String,
         olderAdultId: String,
         name: String,
+        planId: String?,
     ): AppResult<Treatment> {
         return try {
             val response =
                 api.createTreatment(
                     olderAdultId = olderAdultId,
-                    request = CreateTreatmentRequest(caregiverId = caregiverId, name = name),
+                    request = CreateTreatmentRequest(caregiverId = caregiverId, name = name, planId = planId),
                 )
             if (response.isSuccessful) {
                 val body = requireNotNull(response.body()) { "Missing treatment resource" }
@@ -63,7 +64,9 @@ class RemoteTreatmentRepository(private val api: TreatmentApiService) : Treatmen
                         code = "INVALID_TREATMENT_STATE",
                     )
                 } else {
-                    AppResult.Success(body.toDomain(status))
+                    val treatment = body.toDomain(status)
+                    require(planId == null || treatment.planId == planId)
+                    AppResult.Success(treatment)
                 }
             } else {
                 AppResult.Failure(

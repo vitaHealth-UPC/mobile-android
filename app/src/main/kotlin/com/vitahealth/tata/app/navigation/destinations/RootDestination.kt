@@ -12,6 +12,13 @@ sealed interface RootDestination {
         fun createRoute(intakeId: String) = "voice-confirmation/" + Uri.encode(intakeId)
     }
 
+    data object TreatmentPlan : RootDestination {
+        override val route = "treatment-plan/{caregiverId}/{olderAdultId}/{olderAdultName}"
+
+        fun createRoute(caregiver: String, adult: String, name: String) =
+            "treatment-plan/${Uri.encode(caregiver)}/${Uri.encode(adult)}/${Uri.encode(name)}"
+    }
+
     data object TreatmentList : RootDestination {
         override val route = "treatment-list/{caregiverId}/{olderAdultId}/{olderAdultName}"
 

@@ -8,6 +8,7 @@ data class Treatment(
     val olderAdultId: String,
     val name: String,
     val status: TreatmentStatus,
+    val planId: String = id,
 ) {
     init {
         require(id.isNotBlank()) { "Treatment requires a valid id" }

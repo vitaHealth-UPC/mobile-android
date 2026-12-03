@@ -17,4 +17,5 @@ data class TreatmentDetailReadModel(
     val instructions: String,
     val reminderLeadMinutes: Int?,
     val followUpDelayMinutes: Int? = null,
+    val planId: String = id,
 )

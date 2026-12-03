@@ -48,4 +48,37 @@
     <string name="medications_deleted_body">Ya no aparece en la lista. El historial de tomas se conserva.</string>
     <string name="medications_denied_back">Volver</string>
     <string name="treatment_manage_regimen">Gestionar pauta</string>
+    <string name="medications_search">Buscar medicamento</string>
+    <string name="medications_search_empty">No hay medicamentos que coincidan con la búsqueda.</string>
+    <string name="medications_order">Ordenar: %1$s</string>
+    <string name="medications_order_name_asc">Nombre (A-Z)</string>
+    <string name="medications_order_name_desc">Nombre (Z-A)</string>
+    <string name="medications_order_newest">Más recientes</string>
+    <string name="medications_order_oldest">Más antiguos</string>
+    <string name="medications_order_stock_low">Menor stock</string>
+    <string name="medications_order_stock_high">Mayor stock</string>
+    <string name="medications_stock_count">Stock disponible: %1$d</string>
+    <string name="medications_open_inventory">Inventario</string>
+    <plurals name="treatment_plan_medications">
+        <item quantity="one">%d medicamento</item>
+        <item quantity="other">%d medicamentos</item>
+    </plurals>
+    <string name="treatment_plan_medication_index">Medicamento %d</string>
+    <string name="medications_create_treatment">Crear tratamiento</string>
+    <string name="treatment_plan_choose_medications">Selecciona los medicamentos</string>
+    <string name="treatment_plan_selection_done">Listo</string>
+    <string name="treatment_plan_add_medication">Agregar medicamento al tratamiento</string>
+    <string name="treatment_plan_remove_medication">Quitar del tratamiento</string>
+    <string name="treatment_plan_selection_hint">Elige uno o más medicamentos. Después podrás configurar la pauta de cada uno.</string>
+    <string name="treatment_plan_name">Nombre del tratamiento</string>
+    <string name="treatment_plan_reminders">Recordatorios</string>
+    <string name="treatment_plan_default_reminders">Usar configuración del sistema</string>
+    <string name="treatment_plan_follow_up_minutes">Avisar después de %1$d min</string>
+    <string name="treatment_plan_dose">Dosis</string>
+    <string name="treatment_plan_frequency">Frecuencia</string>
+    <string name="treatment_plan_times">Horarios</string>
+    <string name="treatment_plan_instructions">Indicaciones</string>
+    <string name="treatment_plan_activation_failed">No se pudo activar este medicamento. Puedes reintentar.</string>
+    <string name="treatment_plan_back">Atrás</string>
+    <string name="treatment_plan_agenda_preview">Vista previa de agenda</string>
 </resources>
