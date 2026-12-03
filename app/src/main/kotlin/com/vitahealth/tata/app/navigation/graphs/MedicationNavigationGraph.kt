@@ -1,5 +1,8 @@
 package com.vitahealth.tata.app.navigation.graphs
 
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -9,9 +12,14 @@ import androidx.navigation.navArgument
 import com.vitahealth.tata.app.di.AppContainer
 import com.vitahealth.tata.app.navigation.destinations.RootDestination
 import com.vitahealth.tata.app.navigation.openAdultDestination
+import com.vitahealth.tata.inventory.application.commands.RegisterInitialInventoryCommand
+import com.vitahealth.tata.inventory.application.queries.GetInventoryStockQuery
+import com.vitahealth.tata.inventory.presentation.navigation.InventoryDestination
+import com.vitahealth.tata.shared.common.result.AppResult
 import com.vitahealth.tata.treatment.presentation.medication.MedicationManagementRoute
 import com.vitahealth.tata.treatment.presentation.medication.MedicationRegistrationRoute
 import com.vitahealth.tata.treatment.presentation.medication.MyMedicationsRoute
+import com.vitahealth.tata.treatment.presentation.treatment.screens.TreatmentPlanScreen
 import kotlinx.coroutines.launch
 
 /** Registers the treatment context's medication destinations in the host graph. */
@@ -60,7 +68,20 @@ internal fun NavGraphBuilder.medicationDestinations(
             backStackEntry.arguments?.getString(
                 RootDestination.MedicationManagement.deactivateMedicationIdArgument
             )?.takeIf(String::isNotBlank)
+        val stockQuery = remember(backStackEntry) { container.inventoryStockQueryHandler() }
         MedicationManagementRoute(
+            onCreateTreatment = {
+                navController.navigate(RootDestination.TreatmentPlan.createRoute(caregiverId, olderAdultId, olderAdultName))
+            },
+            onOpenInventory = { medication ->
+                navController.navigate(
+                    InventoryDestination.createRoute(medication.id, medication.name, unit = "")
+                )
+            },
+            loadStock = { medicationId ->
+                val result = stockQuery(GetInventoryStockQuery(medicationId))
+                (result as? AppResult.Success)?.value?.remainingStock
+            },
             initialDeactivationMedicationId = requestedDeactivation,
             factory =
                 container.treatment.medicationManagementViewModelFactory(
@@ -77,6 +98,30 @@ internal fun NavGraphBuilder.medicationDestinations(
                         olderAdultName,
                     )
                 )
+            },
+        )
+    }
+
+    composable(
+        RootDestination.TreatmentPlan.route,
+        arguments = listOf(
+            navArgument("caregiverId") { type = NavType.StringType },
+            navArgument("olderAdultId") { type = NavType.StringType },
+            navArgument("olderAdultName") { type = NavType.StringType },
+        ),
+    ) { entry ->
+        val caregiver = requireNotNull(entry.arguments?.getString("caregiverId"))
+        val adult = requireNotNull(entry.arguments?.getString("olderAdultId"))
+        val name = requireNotNull(entry.arguments?.getString("olderAdultName"))
+        TreatmentPlanScreen(
+            factory = container.treatment.treatmentPlanViewModelFactory(caregiver, adult),
+            adultName = name,
+            onBack = { navController.popBackStack() },
+            onComplete = {
+                navController.navigate(RootDestination.TreatmentList.createRoute(caregiver, adult, name)) {
+                    popUpTo(RootDestination.TreatmentPlan.route) { inclusive = true }
+                    launchSingleTop = true
+                }
             },
         )
     }
@@ -115,6 +160,8 @@ internal fun NavGraphBuilder.medicationDestinations(
                 )
             )
 
+        val context = LocalContext.current
+        val registerInitialStock = remember(backStackEntry) { container.initialStockCommandHandler() }
         MedicationRegistrationRoute(
             onBack = { navController.popBackStack() },
             factory =
@@ -122,8 +169,18 @@ internal fun NavGraphBuilder.medicationDestinations(
                     caregiverId = caregiverId,
                     olderAdultId = olderAdultId,
                     olderAdultName = olderAdultName,
+                    registerInitialStock = { id, quantity, threshold ->
+                        registerInitialStock(RegisterInitialInventoryCommand(id, quantity, threshold)) is AppResult.Success
+                    },
                 ),
             onRegistered = { medication, draft ->
+                if (draft.initialStockSaved == false) {
+                    Toast.makeText(
+                        context,
+                        "Medicamento registrado. Puedes añadir el stock en Inventario.",
+                        Toast.LENGTH_LONG,
+                    ).show()
+                }
                 navController.navigate(
                     RootDestination.TreatmentCreation.createRoute(
                         caregiverId = caregiverId,

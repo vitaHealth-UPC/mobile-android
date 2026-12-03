@@ -34,6 +34,7 @@ internal fun InventoryResponse.toReadModel(expectedMedicationId: String): Invent
         createdAt = Instant.parse(createdAt),
         updatedAt = Instant.parse(updatedAt),
         daysRemaining = daysRemaining,
+        latestReceiptCorrectable = latestReceiptCorrectable == true,
         recentConsumptions = recentConsumptions.orEmpty().map(Instant::parse),
     )
 }

@@ -77,20 +77,22 @@ class TreatmentRegimenDialogTest {
                 },
             )
         }
-        compose.onAllNodes(hasSetTextAction())[0].performTextReplacement("2 tabletas")
+        compose.onNodeWithText("1 tableta").performScrollTo().performClick()
+        compose.onNode(hasText("2 tabletas") or hasText("2 tablets")).performScrollTo().performClick()
         compose.onNodeWithText("Guardar").performClick()
         compose.onNodeWithText("Guardando...").assertIsNotEnabled()
         compose.onNodeWithText("Cancelar").assertIsNotEnabled()
         compose.runOnIdle {
             assertEquals(
-                listOf("2 tabletas", "Diaria", "08:00", "Con agua", "10"),
-                submissions.single(),
+                listOf("Diaria", "08:00", "Con agua", "10"),
+                submissions.single().drop(1),
             )
+            assertEquals(true, submissions.single().first() in setOf("2 tabletas", "2 tablets"))
             assertEquals(0, dismissals)
             state.value = state.value.copy(isLoading = false, errorMessage = "Sin conexion")
         }
         compose.onNodeWithText("Sin conexion").assertExists()
-        compose.onNodeWithText("2 tabletas").assertExists()
+        compose.onNode(hasText("2 tabletas") or hasText("2 tablets")).assertExists()
         compose.runOnIdle { assertEquals(0, dismissals) }
         compose.onNodeWithText("Guardar").performClick()
         compose.runOnIdle { state.value = state.value.copy(isLoading = false, errorMessage = null) }

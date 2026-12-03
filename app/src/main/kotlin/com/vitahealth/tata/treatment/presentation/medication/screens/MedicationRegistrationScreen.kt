@@ -66,6 +66,8 @@ fun MedicationRegistrationScreen(
     onSubmit: () -> Unit,
     modifier: Modifier = Modifier,
     onBack: () -> Unit = {},
+    onInitialQuantityChange: (String) -> Unit = {},
+    onInitialThresholdChange: (String) -> Unit = {},
 ) {
     Column(
         modifier =
@@ -158,6 +160,24 @@ fun MedicationRegistrationScreen(
             placeholder = "Algo importante que recordar",
             enabled = state.registeredMedication == null,
         )
+
+        if (state.allowsInitialStock) {
+            Text("Stock inicial (opcional)", color = tataTextColor(), fontWeight = FontWeight.SemiBold)
+            MedicationField(
+                label = "Cantidad inicial",
+                value = state.initialQuantity,
+                onValueChange = onInitialQuantityChange,
+                placeholder = "Ej. 30",
+                enabled = !state.isLoading,
+            )
+            MedicationField(
+                label = "Avisar cuando queden",
+                value = state.initialThreshold,
+                onValueChange = onInitialThresholdChange,
+                placeholder = "0",
+                enabled = !state.isLoading,
+            )
+        }
 
         state.errorMessage?.let { message ->
             TataCard(

@@ -38,6 +38,16 @@ class SessionScopedInventoryRepository(
         it.registerReplenishment(medicationId, quantity, lot)
     }
 
+    override suspend fun correctLatestReceipt(
+        medicationId: String,
+        batchId: String,
+        quantity: Int,
+        lot: String?,
+        replenishmentThreshold: Int?,
+    ): AppResult<InventoryStockReadModel> = scoped {
+        it.correctLatestReceipt(medicationId, batchId, quantity, lot, replenishmentThreshold)
+    }
+
     private suspend fun scoped(
         operation: suspend (InventoryRepository) -> AppResult<InventoryStockReadModel>
     ): AppResult<InventoryStockReadModel> {

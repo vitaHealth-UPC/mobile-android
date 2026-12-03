@@ -259,7 +259,7 @@ private fun ReviewValue(label: String, value: String, modifier: Modifier) {
 }
 
 @Composable
-private fun ReviewStepper(modifier: Modifier, activeStep: Int) {
+internal fun ReviewStepper(modifier: Modifier, activeStep: Int) {
     Box(
         modifier
             .fillMaxWidth()

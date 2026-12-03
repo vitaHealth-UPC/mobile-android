@@ -24,7 +24,23 @@ internal class InventoryDependencies(
         medicationName: String,
         unit: String,
     ): InventoryViewModel.Factory {
-        val inventoryRepository =
+        val inventoryRepository = sessionRepository()
+        return InventoryViewModel.Factory(
+            medicationId = medicationId,
+            medicationName = medicationName,
+            unit = unit,
+            getStockHandler = GetInventoryStockQueryHandler(inventoryRepository),
+            registerInitialHandler = RegisterInitialInventoryCommandHandler(inventoryRepository),
+            registerReplenishmentHandler = RegisterReplenishmentCommandHandler(inventoryRepository),
+            receiptRepository = inventoryRepository,
+        )
+    }
+
+    fun initialStockCommandHandler() = RegisterInitialInventoryCommandHandler(sessionRepository())
+
+    fun stockQueryHandler() = GetInventoryStockQueryHandler(sessionRepository())
+
+    private fun sessionRepository() =
             SessionScopedInventoryRepository(
                 sessions = sessions,
                 screenOwner = sessions.session()?.owner,
@@ -35,13 +51,4 @@ internal class InventoryDependencies(
                     RemoteInventoryRepository(api)
                 },
             )
-        return InventoryViewModel.Factory(
-            medicationId = medicationId,
-            medicationName = medicationName,
-            unit = unit,
-            getStockHandler = GetInventoryStockQueryHandler(inventoryRepository),
-            registerInitialHandler = RegisterInitialInventoryCommandHandler(inventoryRepository),
-            registerReplenishmentHandler = RegisterReplenishmentCommandHandler(inventoryRepository),
-        )
-    }
 }

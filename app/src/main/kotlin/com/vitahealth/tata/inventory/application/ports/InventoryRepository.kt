@@ -20,6 +20,18 @@ interface InventoryRepository {
         replenishmentThreshold: Int,
     ): AppResult<InventoryStockReadModel>
 
+    /** Corrects the latest eligible receipt and returns a fresh stock snapshot. */
+    suspend fun correctLatestReceipt(
+        medicationId: String,
+        batchId: String,
+        quantity: Int,
+        lot: String?,
+        replenishmentThreshold: Int?,
+    ): AppResult<InventoryStockReadModel> = AppResult.Failure(
+        message = "Inventory receipt correction is unavailable",
+        code = "RECEIPT_NOT_CORRECTABLE",
+    )
+
     /** Adds positive units, retaining optional normalized lot metadata. */
     suspend fun registerReplenishment(
         medicationId: String,

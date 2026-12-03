@@ -62,4 +62,8 @@
     <string name="inventory_movement_initial">Stock inicial</string>
     <string name="inventory_movement_replenishment">Reposición</string>
     <string name="inventory_movement_consumption">Tomas confirmadas</string>
+    <string name="inventory_correct_receipt">Corregir último ingreso</string>
+    <string name="inventory_save_correction">Guardar corrección</string>
+    <string name="inventory_receipt_corrected">Ingreso corregido</string>
+    <string name="inventory_error_receipt_not_correctable">Este ingreso ya no se puede corregir. Actualiza el inventario para consultar el último movimiento.</string>
 </resources>

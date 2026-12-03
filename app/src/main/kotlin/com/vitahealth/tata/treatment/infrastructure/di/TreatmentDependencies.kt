@@ -1,6 +1,7 @@
 package com.vitahealth.tata.treatment.infrastructure.di
 
 import androidx.lifecycle.SavedStateHandle
+import com.vitahealth.tata.treatment.application.workflows.ActivateTreatmentPlan
 import com.vitahealth.tata.treatment.application.commands.ChangeTreatmentStatusCommandHandler
 import com.vitahealth.tata.treatment.application.commands.ConfigureTreatmentCommandHandler
 import com.vitahealth.tata.treatment.application.commands.CreateTreatmentCommandHandler
@@ -28,6 +29,7 @@ import com.vitahealth.tata.treatment.presentation.treatment.viewmodel.TreatmentD
 import com.vitahealth.tata.treatment.presentation.treatment.viewmodel.TreatmentDoseFrequencyViewModel
 import com.vitahealth.tata.treatment.presentation.treatment.viewmodel.TreatmentLifecycleViewModel
 import com.vitahealth.tata.treatment.presentation.treatment.viewmodel.TreatmentListViewModel
+import com.vitahealth.tata.treatment.presentation.treatment.viewmodel.TreatmentPlanViewModel
 import com.vitahealth.tata.treatment.presentation.treatment.viewmodel.TreatmentReminderViewModel
 import com.vitahealth.tata.treatment.presentation.treatment.viewmodel.TreatmentScheduleInstructionsViewModel
 import retrofit2.Retrofit
@@ -45,6 +47,19 @@ internal class TreatmentDependencies(
 
     private val treatmentCatalog = RemoteTreatmentCatalogRepository(treatmentApi)
 
+    fun treatmentPlanViewModelFactory(caregiverId: String, olderAdultId: String) =
+        TreatmentPlanViewModel.Factory(
+            caregiverId,
+            olderAdultId,
+            ListMedicationsQueryHandler(medicationManagementRepository),
+            ActivateTreatmentPlan(
+                CreateTreatmentCommandHandler(treatmentRepository),
+                GetTreatmentDetailQueryHandler(treatmentDetailRepository),
+                ConfigureTreatmentCommandHandler(treatmentLifecycleRepository),
+                ChangeTreatmentStatusCommandHandler(treatmentLifecycleRepository),
+            ),
+        )
+
     /** Read-only cross-context projection for a linked-person screen. */
     fun linkedPersonTreatmentsReader() = ListTreatmentsQueryHandler(treatmentCatalog)
 
@@ -61,12 +76,14 @@ internal class TreatmentDependencies(
         caregiverId: String,
         olderAdultId: String,
         olderAdultName: String,
+        registerInitialStock: (suspend (String, Int, Int) -> Boolean)? = null,
     ) =
         MedicationRegistrationViewModel.Factory(
             caregiverId = caregiverId,
             olderAdultId = olderAdultId,
             olderAdultName = olderAdultName,
             registerMedicationHandler = RegisterMedicationCommandHandler(treatmentRepository),
+            registerInitialStock = registerInitialStock,
         )
 
     /** Shares the medication adapter across listing, editing and deactivation. */

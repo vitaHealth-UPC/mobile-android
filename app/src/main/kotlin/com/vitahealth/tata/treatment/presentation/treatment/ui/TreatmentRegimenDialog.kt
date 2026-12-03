@@ -11,6 +11,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vitahealth.tata.R
+import com.vitahealth.tata.treatment.domain.model.valueobjects.AdministrationInstructions
+import com.vitahealth.tata.treatment.domain.model.valueobjects.Dosage
 import com.vitahealth.tata.treatment.domain.model.valueobjects.RegimenCycle
 import com.vitahealth.tata.treatment.presentation.treatment.screens.ScheduleTimes
 import com.vitahealth.tata.treatment.presentation.treatment.screens.pickScheduleTime
@@ -39,7 +41,16 @@ internal fun TreatmentRegimenDialog(
     fun setTimes(updated: List<LocalTime>) {
         schedule = updated.distinct().sorted().joinToString(", ") { it.format(timeFormat) }
     }
-    var instructions by rememberSaveable(state.treatmentId) { mutableStateOf(state.instructions) }
+    val storedMeal = state.instructions.lineSequence().firstOrNull()?.takeIf(::isMealTiming).orEmpty()
+    var mealTiming by rememberSaveable(state.treatmentId) { mutableStateOf(storedMeal) }
+    var instructions by rememberSaveable(state.treatmentId) {
+        mutableStateOf(
+            if (storedMeal.isEmpty()) state.instructions else state.instructions.substringAfter('\n', ""),
+        )
+    }
+    val combinedInstructions = listOf(mealTiming, instructions.trim())
+        .filter(String::isNotBlank)
+        .joinToString("\n")
     var delay by
         rememberSaveable(state.treatmentId) {
             mutableStateOf(
@@ -64,12 +75,7 @@ internal fun TreatmentRegimenDialog(
                 Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                OutlinedTextField(
-                    dose,
-                    { dose = it },
-                    label = { Text("Dosis") },
-                    enabled = !state.isLoading,
-                )
+                TreatmentDosePicker(dose, enabled = !state.isLoading) { dose = it }
                 Text("Frecuencia", style = MaterialTheme.typography.labelLarge)
                 Box {
                     OutlinedButton(
@@ -139,6 +145,7 @@ internal fun TreatmentRegimenDialog(
                         },
                     ) { Text("Agregar horario") }
                 }
+                TreatmentMealsPicker(mealTiming, enabled = !state.isLoading) { mealTiming = it }
                 OutlinedTextField(
                     instructions,
                     { instructions = it },
@@ -164,10 +171,11 @@ internal fun TreatmentRegimenDialog(
         },
         confirmButton = {
             TextButton(
-                enabled = !state.isLoading && times.isNotEmpty(),
+                enabled = !state.isLoading && times.isNotEmpty() &&
+                    Dosage.parse(dose) != null && AdministrationInstructions.parse(combinedInstructions) != null,
                 onClick = {
                     submitted = true
-                    onSave(dose, frequency, schedule, instructions, delay, lead)
+                    onSave(dose, frequency, schedule, combinedInstructions, delay, lead)
                 },
             ) {
                 Text(if (state.isLoading) "Guardando..." else "Guardar")
@@ -177,4 +185,11 @@ internal fun TreatmentRegimenDialog(
             TextButton(enabled = !state.isLoading, onClick = onDismiss) { Text("Cancelar") }
         },
     )
+}
+
+
+private fun isMealTiming(line: String): Boolean {
+    val text = line.trim().lowercase()
+    return (listOf("antes ", "durante ", "después ", "before ", "with ", "after ").any(text::startsWith)
+        && listOf("desayuno", "almuerzo", "cena", "breakfast", "lunch", "dinner").any(text::contains))
 }

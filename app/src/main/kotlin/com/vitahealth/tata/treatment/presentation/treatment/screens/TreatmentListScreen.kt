@@ -8,11 +8,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -71,34 +74,52 @@ fun TreatmentListScreen(
         }
         if (!state.loading && state.error == null && state.treatments.isEmpty())
             TataCard { Text("Aún no hay tratamientos registrados.", color = tataMutedColor()) }
-        state.treatments.forEach { treatment ->
+        state.treatments.groupBy { it.planId }.values.forEach { plan ->
             TataCard {
                 Text(
-                    treatment.name,
+                    plan.first().name,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = tataTextColor(),
                 )
-                Text(
-                    when (treatment.status) {
-                        TreatmentStatus.ACTIVE -> "Activo"
-                        TreatmentStatus.PAUSED -> "Pausado"
-                        TreatmentStatus.DRAFT -> "Borrador"
-                    },
-                    color = tataAccentColor(),
-                )
-                treatment.dose?.let { Text(it, color = tataTextColor()) }
-                if (treatment.scheduledTimes.isNotEmpty())
+                if (plan.size > 1) {
                     Text(
-                        treatment.scheduledTimes.joinToString(", "),
-                        fontSize = 12.sp,
+                        pluralStringResource(R.plurals.treatment_plan_medications, plan.size, plan.size),
                         color = tataMutedColor(),
+                        modifier = Modifier.padding(bottom = 8.dp),
                     )
-                TataButton(
-                    "Ver detalle",
-                    { onOpen(treatment.id) },
-                    style = TataButtonStyle.Secondary,
-                )
+                }
+                plan.forEachIndexed { index, treatment ->
+                    if (index > 0) HorizontalDivider(Modifier.padding(vertical = 10.dp))
+                    if (plan.size > 1) {
+                        Text(
+                            stringResource(R.string.treatment_plan_medication_index, index + 1),
+                            fontWeight = FontWeight.SemiBold,
+                            color = tataTextColor(),
+                        )
+                    }
+                    Text(
+                        when (treatment.status) {
+                            TreatmentStatus.ACTIVE -> "Activo"
+                            TreatmentStatus.PAUSED -> "Pausado"
+                            TreatmentStatus.DRAFT -> "Borrador"
+                        },
+                        color = tataAccentColor(),
+                    )
+                    treatment.dose?.let { Text(it, color = tataTextColor()) }
+                    if (treatment.scheduledTimes.isNotEmpty()) {
+                        Text(
+                            treatment.scheduledTimes.joinToString(", "),
+                            fontSize = 12.sp,
+                            color = tataMutedColor(),
+                        )
+                    }
+                    TataButton(
+                        "Ver detalle",
+                        { onOpen(treatment.id) },
+                        style = TataButtonStyle.Secondary,
+                    )
+                }
             }
         }
         TataCard(containerColor = tataTonalColor(TataCream)) {

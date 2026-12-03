@@ -42,6 +42,7 @@ fun InventoryScreen(
     onTabSelected: (CaregiverTab) -> Unit = {},
     onSignIn: (() -> Unit)? = null,
     onBack: (() -> Unit)? = null,
+    onCorrectReceipt: ((String, Int, String) -> Unit)? = null,
 ) {
     Column(modifier.fillMaxSize().background(tataBackgroundColor())) {
         Column(
@@ -89,6 +90,7 @@ fun InventoryScreen(
                         onReplenishmentChange = onReplenishmentChange,
                         onSaveReplenishment = onSaveReplenishment,
                         onLotChange = onLotChange,
+                        onCorrectReceipt = onCorrectReceipt,
                     )
                 is InventoryUiState.Error -> ErrorBody(state, onRetry, onSignIn, onBack)
             }

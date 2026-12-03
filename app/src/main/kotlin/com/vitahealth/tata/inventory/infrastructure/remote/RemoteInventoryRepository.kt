@@ -82,6 +82,32 @@ class RemoteInventoryRepository(private val api: InventoryApiService) : Inventor
             },
         )
 
+    override suspend fun correctLatestReceipt(
+        medicationId: String,
+        batchId: String,
+        quantity: Int,
+        lot: String?,
+        replenishmentThreshold: Int?,
+    ): AppResult<InventoryStockReadModel> =
+        request(
+            medicationId = medicationId,
+            call = {
+                api.correctLatestReceipt(
+                    medicationId,
+                    batchId,
+                    CorrectInventoryReceiptRequest(quantity, lot, replenishmentThreshold),
+                )
+            },
+            errorFor = { status ->
+                when (status) {
+                    400 -> "INVALID_QUANTITY" to "invalid receipt quantity or threshold"
+                    404 -> "INVENTORY_NOT_FOUND" to "inventory or receipt not found"
+                    409 -> "RECEIPT_NOT_CORRECTABLE" to "receipt cannot be corrected"
+                    else -> "REQUEST_FAILED" to "could not correct receipt (HTTP $status)"
+                }
+            },
+        )
+
     private suspend fun request(
         medicationId: String,
         call: suspend () -> Response<InventoryResponse>,
@@ -144,6 +170,7 @@ class RemoteInventoryRepository(private val api: InventoryApiService) : Inventor
             "INVALID_QUANTITY",
             "INSUFFICIENT_STOCK",
             "CONCURRENT_UPDATE",
+            "RECEIPT_NOT_CORRECTABLE",
             "VALIDATION_ERROR",
         )
 }

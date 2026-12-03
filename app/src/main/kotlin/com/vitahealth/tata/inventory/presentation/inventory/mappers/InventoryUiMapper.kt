@@ -20,6 +20,7 @@ internal fun inventoryErrorMessageRes(code: String?): Int =
         "MEDICATION_INACTIVE" -> R.string.inventory_error_medication_inactive
         "INVENTORY_NOT_FOUND" -> R.string.inventory_error_inventory_not_found
         "INVENTORY_ALREADY_EXISTS" -> R.string.inventory_error_inventory_already_exists
+        "RECEIPT_NOT_CORRECTABLE" -> R.string.inventory_error_receipt_not_correctable
         "CONCURRENT_UPDATE" -> R.string.inventory_error_concurrent_update
         "REQUEST_FAILED" -> R.string.inventory_error_request_failed
         "NETWORK_UNAVAILABLE" -> R.string.inventory_error_network_unavailable

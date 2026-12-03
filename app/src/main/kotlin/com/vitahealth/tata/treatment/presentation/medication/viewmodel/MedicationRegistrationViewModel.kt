@@ -22,6 +22,7 @@ class MedicationRegistrationViewModel(
     olderAdultName: String,
     private val registerMedicationHandler: RegisterMedicationCommandHandler,
     private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
+    private val registerInitialStock: (suspend (String, Int, Int) -> Boolean)? = null,
 ) : ViewModel() {
     private val _state =
         MutableStateFlow(
@@ -34,6 +35,9 @@ class MedicationRegistrationViewModel(
                 frequency = savedStateHandle["frequency"] ?: "",
                 timing = savedStateHandle["timing"] ?: "",
                 notes = savedStateHandle["notes"] ?: "",
+                allowsInitialStock = registerInitialStock != null,
+                initialQuantity = savedStateHandle["initialQuantity"] ?: "",
+                initialThreshold = savedStateHandle["initialThreshold"] ?: "",
             )
         )
     val state: StateFlow<MedicationRegistrationUiState> = _state.asStateFlow()
@@ -48,6 +52,10 @@ class MedicationRegistrationViewModel(
 
     fun onNotesChange(value: String) = updateField { copy(notes = value) }
 
+    fun onInitialQuantityChange(value: String) = updateField { copy(initialQuantity = value) }
+
+    fun onInitialThresholdChange(value: String) = updateField { copy(initialThreshold = value) }
+
     fun registerMedication() {
         val current = _state.value
         if (current.isLoading || current.registeredMedication != null) return
@@ -58,6 +66,16 @@ class MedicationRegistrationViewModel(
                     errorMessage = "Completa el nombre y la dosis/presentación antes de continuar."
                 )
             }
+            return
+        }
+
+        val quantity = current.initialQuantity.trim().toIntOrNull()
+        val threshold = current.initialThreshold.trim().ifBlank { "0" }.toIntOrNull()
+        if (current.allowsInitialStock &&
+            ((current.initialQuantity.isNotBlank() && (quantity == null || quantity <= 0)) ||
+                (current.initialThreshold.isNotBlank() && (quantity == null || threshold == null || threshold < 0)))
+        ) {
+            _state.update { it.copy(errorMessage = "Ingresa una cantidad positiva y un umbral de cero o más.") }
             return
         }
 
@@ -74,15 +92,20 @@ class MedicationRegistrationViewModel(
                         )
                     )
             ) {
-                is AppResult.Success ->
+                is AppResult.Success -> {
+                    val stock = if (quantity != null && threshold != null) {
+                        registerInitialStock?.invoke(result.value.id, quantity, threshold)
+                    } else null
                     _state.update {
                         it.copy(
                             isLoading = false,
                             registeredMedication = result.value,
+                            initialStockSaved = stock,
                             errorMessage = null,
                         )
                     }
 
+                }
                 is AppResult.Failure ->
                     _state.update {
                         it.copy(isLoading = false, errorMessage = medicationMessage(result))
@@ -95,7 +118,7 @@ class MedicationRegistrationViewModel(
         transform: MedicationRegistrationUiState.() -> MedicationRegistrationUiState
     ) {
         _state.update { state ->
-            if (state.registeredMedication != null) state
+            if (state.isLoading || state.registeredMedication != null) state
             else state.transform().copy(errorMessage = null)
         }
         val draft = _state.value
@@ -104,6 +127,8 @@ class MedicationRegistrationViewModel(
         savedStateHandle["frequency"] = draft.frequency
         savedStateHandle["timing"] = draft.timing
         savedStateHandle["notes"] = draft.notes
+        savedStateHandle["initialQuantity"] = draft.initialQuantity
+        savedStateHandle["initialThreshold"] = draft.initialThreshold
     }
 
     private fun medicationMessage(failure: AppResult.Failure): String =
@@ -123,6 +148,7 @@ class MedicationRegistrationViewModel(
         private val olderAdultId: String,
         private val olderAdultName: String,
         private val registerMedicationHandler: RegisterMedicationCommandHandler,
+        private val registerInitialStock: (suspend (String, Int, Int) -> Boolean)? = null,
     ) : ViewModelProvider.Factory {
         override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T =
             create(modelClass, extras.createSavedStateHandle())
@@ -139,6 +165,7 @@ class MedicationRegistrationViewModel(
                 olderAdultName = olderAdultName,
                 registerMedicationHandler = registerMedicationHandler,
                 savedStateHandle = handle,
+                registerInitialStock = registerInitialStock,
             )
                 as T
         }

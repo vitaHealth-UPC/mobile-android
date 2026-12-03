@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -76,6 +77,7 @@ fun SessionAccessScreen(
     onFacebook: (() -> Unit)? = null,
     socialBusy: Boolean = false,
     onAdultAccess: (() -> Unit)? = null,
+    onBack: (() -> Unit)? = null,
 ) {
     var information by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
@@ -91,6 +93,11 @@ fun SessionAccessScreen(
             .padding(horizontal = 22.dp)
             .padding(top = 28.dp, bottom = 32.dp)
     ) {
+        if (onBack != null) {
+            TextButton(onClick = onBack, enabled = !state.busy && !socialBusy) {
+                Text(stringResource(R.string.identity_back_to_welcome))
+            }
+        }
         Text(
             "Inicia sesión",
             fontFamily = FontFamily(Font(R.font.tata_serif)),

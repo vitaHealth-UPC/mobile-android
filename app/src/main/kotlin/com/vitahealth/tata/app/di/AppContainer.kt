@@ -223,6 +223,10 @@ class AppContainer(context: Context, private val baseUrl: String = BuildConfig.A
 
     private val inventory = InventoryDependencies(sessions, baseUrl)
 
+    internal fun initialStockCommandHandler() = inventory.initialStockCommandHandler()
+
+    internal fun inventoryStockQueryHandler() = inventory.stockQueryHandler()
+
     /** Creates inventory actions scoped to the account opening this screen. */
     fun inventoryViewModelFactory(medicationId: String, medicationName: String, unit: String) =
         inventory.inventoryViewModelFactory(medicationId, medicationName, unit)

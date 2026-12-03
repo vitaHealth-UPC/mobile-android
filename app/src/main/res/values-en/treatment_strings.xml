@@ -48,4 +48,36 @@
     <string name="medications_deleted_body">It no longer appears in the list. The intake history is kept.</string>
     <string name="medications_denied_back">Back</string>
     <string name="treatment_manage_regimen">Manage regimen</string>
+    <string name="medications_search">Search medication</string>
+    <string name="medications_search_empty">No medications match your search.</string>
+    <string name="medications_order">Sort: %1$s</string>
+    <string name="medications_order_name_asc">Name (A-Z)</string>
+    <string name="medications_order_name_desc">Name (Z-A)</string>
+    <string name="medications_order_newest">Newest first</string>
+    <string name="medications_order_oldest">Oldest first</string>
+    <string name="medications_order_stock_low">Lowest stock</string>
+    <string name="medications_order_stock_high">Highest stock</string>
+    <string name="medications_stock_count">Stock on hand: %1$d</string>
+    <string name="medications_open_inventory">Inventory</string>
+    <plurals name="treatment_plan_medications">
+        <item quantity="one">%d medication</item>
+        <item quantity="other">%d medications</item>
+    </plurals>
+    <string name="treatment_plan_medication_index">Medication %d</string>
+    <string name="medications_create_treatment">Create treatment</string>
+    <string name="treatment_plan_choose_medications">Choose medications</string>
+    <string name="treatment_plan_selection_done">Done</string>
+    <string name="treatment_plan_add_medication">Add medication to treatment</string>
+    <string name="treatment_plan_remove_medication">Remove from treatment</string>
+    <string name="treatment_plan_selection_hint">Choose one or more medications. You can then set the regimen for each one.</string>
+    <string name="treatment_plan_name">Treatment name</string>
+    <string name="treatment_plan_reminders">Reminders</string>
+    <string name="treatment_plan_default_reminders">Use system settings</string>
+    <string name="treatment_plan_follow_up_minutes">Notify after %1$d min</string>
+    <string name="treatment_plan_dose">Dose</string>
+    <string name="treatment_plan_frequency">Frequency</string>
+    <string name="treatment_plan_times">Times</string>
+    <string name="treatment_plan_instructions">Instructions</string>
+    <string name="treatment_plan_activation_failed">This medication could not be activated. You can try again.</string>
+    <string name="treatment_plan_back">Back</string>
 </resources>

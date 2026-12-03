@@ -13,6 +13,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,6 +62,7 @@ internal fun ReadyBody(
     onReplenishmentChange: (String) -> Unit,
     onSaveReplenishment: () -> Unit,
     onLotChange: (String) -> Unit,
+    onCorrectReceipt: ((String, Int, String) -> Unit)? = null,
 ) {
     val quantityFocus = remember { FocusRequester() }
     StockCard(state)
@@ -113,6 +116,56 @@ internal fun ReadyBody(
         Spacer(Modifier.height(10.dp))
     }
     MovementsSection(state.stock, state.unit)
+    val latest = state.stock.batches.maxByOrNull { it.registeredAt }
+    if (state.justCorrected) {
+        Text(stringResource(R.string.inventory_receipt_corrected), color = tataAccentColor(TataSuccess))
+    }
+    if (latest != null && state.stock.latestReceiptCorrectable && onCorrectReceipt != null) {
+        var editing by rememberSaveable(latest.id) { mutableStateOf(false) }
+        var correctionQuantity by rememberSaveable(latest.id) { mutableStateOf(latest.quantity.toString()) }
+        var correctionLot by rememberSaveable(latest.id) { mutableStateOf(latest.lot.orEmpty()) }
+        TextButton(onClick = { editing = true }, enabled = !state.submitting) {
+            Text(stringResource(R.string.inventory_correct_receipt))
+        }
+        LaunchedEffect(state.justCorrected) { if (state.justCorrected) editing = false }
+        if (editing) {
+            val quantity = correctionQuantity.toIntOrNull()?.takeIf { it > 0 }
+            AlertDialog(
+                onDismissRequest = { if (!state.submitting) editing = false },
+                title = { Text(stringResource(R.string.inventory_correct_receipt)) },
+                text = {
+                    Column {
+                        TataFormField(
+                            stringResource(R.string.inventory_quantity_received_label),
+                            correctionQuantity,
+                            { correctionQuantity = it },
+                            enabled = !state.submitting,
+                        )
+                        TataFormField(
+                            stringResource(R.string.inventory_lot_label),
+                            correctionLot,
+                            { correctionLot = it.take(200) },
+                            enabled = !state.submitting,
+                        )
+                        state.correctionErrorCode?.let { code ->
+                            Text(stringResource(inventoryErrorMessageRes(code)), color = inventoryErrorColor())
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = { quantity?.let { onCorrectReceipt(latest.id, it, correctionLot) } },
+                        enabled = !state.submitting && quantity != null,
+                    ) { Text(stringResource(R.string.inventory_save_correction)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { editing = false }, enabled = !state.submitting) {
+                        Text(stringResource(android.R.string.cancel))
+                    }
+                },
+            )
+        }
+    }
     state.replenishmentErrorCode
         ?.takeUnless { it == "INVALID_QUANTITY" }
         ?.let { code ->

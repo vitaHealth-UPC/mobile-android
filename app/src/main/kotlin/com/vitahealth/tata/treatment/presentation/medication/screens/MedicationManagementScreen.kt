@@ -16,10 +16,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -58,6 +65,15 @@ import com.vitahealth.tata.treatment.presentation.medication.viewmodel.Medicatio
 import com.vitahealth.tata.treatment.presentation.medication.viewmodel.MedicationManagementUiState
 
 
+private enum class MedicationOrder(val label: Int) {
+    NAME_ASC(R.string.medications_order_name_asc),
+    NAME_DESC(R.string.medications_order_name_desc),
+    NEWEST(R.string.medications_order_newest),
+    OLDEST(R.string.medications_order_oldest),
+    STOCK_LOW(R.string.medications_order_stock_low),
+    STOCK_HIGH(R.string.medications_order_stock_high),
+}
+
 @Composable
 fun MedicationManagementScreen(
     state: MedicationManagementUiState,
@@ -77,7 +93,14 @@ fun MedicationManagementScreen(
     onDeleteRequest: ((Medication) -> Unit)? = null,
     onDeleteCancel: () -> Unit = {},
     onDeleteConfirm: () -> Unit = {},
+    stockByMedication: Map<String, Int> = emptyMap(),
+    canShowStock: Boolean = false,
+    onOpenInventory: ((Medication) -> Unit)? = null,
+    onCreateTreatment: (() -> Unit)? = null,
 ) {
+    var search by rememberSaveable(state.olderAdultName) { mutableStateOf("") }
+    var order by rememberSaveable(state.olderAdultName) { mutableStateOf(MedicationOrder.NAME_ASC) }
+    var showOrders by rememberSaveable { mutableStateOf(false) }
     Column(
         modifier =
             modifier
@@ -110,6 +133,10 @@ fun MedicationManagementScreen(
             }
 
             else -> {
+                if (onCreateTreatment != null && state.medications.any { it.active }) {
+                    TataButton(stringResource(R.string.medications_create_treatment), onCreateTreatment)
+                    Spacer(Modifier.height(14.dp))
+                }
                 if (state.medications.isEmpty()) {
                     TataCard(Modifier.fillMaxWidth()) {
                         Text(
@@ -119,7 +146,59 @@ fun MedicationManagementScreen(
                         )
                     }
                 }
-                val (active, retired) = state.medications.partition { it.active }
+                if (state.medications.isNotEmpty()) {
+                    TataFormField(
+                        label = stringResource(R.string.medications_search),
+                        value = search,
+                        onValueChange = { search = it },
+                        softSurface = true,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Box {
+                        OutlinedButton(onClick = { showOrders = true }) {
+                            Text(stringResource(R.string.medications_order, stringResource(order.label)))
+                        }
+                        DropdownMenu(expanded = showOrders, onDismissRequest = { showOrders = false }) {
+                            val options = if (canShowStock) MedicationOrder.entries
+                            else MedicationOrder.entries.take(4)
+                            options.forEach { option ->
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(option.label)) },
+                                    onClick = {
+                                        order = option
+                                        showOrders = false
+                                    },
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                }
+                val query = search.trim()
+                val matching = state.medications.filter {
+                    it.name.contains(query, ignoreCase = true) ||
+                        it.presentation.contains(query, ignoreCase = true)
+                }
+                val visible = when (order) {
+                    MedicationOrder.NAME_ASC -> matching.sortedBy { it.name.lowercase() }
+                    MedicationOrder.NAME_DESC -> matching.sortedByDescending { it.name.lowercase() }
+                    MedicationOrder.NEWEST -> matching.asReversed()
+                    MedicationOrder.OLDEST -> matching
+                    MedicationOrder.STOCK_LOW, MedicationOrder.STOCK_HIGH ->
+                        matching.sortedWith(
+                            compareBy<Medication> { it.id !in stockByMedication }
+                                .thenBy {
+                                    val stock = stockByMedication[it.id] ?: 0
+                                    if (order == MedicationOrder.STOCK_LOW) stock else -stock
+                                }
+                                .thenBy { it.name.lowercase() }
+                        )
+                }
+                if (state.medications.isNotEmpty() && visible.isEmpty()) {
+                    Text(stringResource(R.string.medications_search_empty), color = tataMutedColor())
+                    Spacer(Modifier.height(14.dp))
+                }
+                val (active, retired) = visible.partition { it.active }
                 listOf(
                         R.string.medications_section_active to active,
                         R.string.medications_section_retired to retired,
@@ -137,6 +216,8 @@ fun MedicationManagementScreen(
                             val draft = state.draft?.takeIf { it.medicationId == medication.id }
                             MedicationCard(
                                 medication = medication,
+                                onOpenInventory = onOpenInventory?.let { { it(medication) } },
+                                remainingStock = stockByMedication[medication.id],
                                 draft = draft,
                                 enabled = !state.isSaving,
                                 onEdit = { onEdit(medication) },

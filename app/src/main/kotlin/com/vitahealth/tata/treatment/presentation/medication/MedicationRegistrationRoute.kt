@@ -33,6 +33,8 @@ fun MedicationRegistrationRoute(
         onFrequencyChange = viewModel::onFrequencyChange,
         onTimingChange = viewModel::onTimingChange,
         onNotesChange = viewModel::onNotesChange,
+        onInitialQuantityChange = viewModel::onInitialQuantityChange,
+        onInitialThresholdChange = viewModel::onInitialThresholdChange,
         onSubmit = viewModel::registerMedication,
         onBack = onBack,
         modifier = modifier,
