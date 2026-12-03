@@ -7,4 +7,5 @@ data class TreatmentListState(
     val treatments: List<TreatmentDetailReadModel> = emptyList(),
     val loading: Boolean = true,
     val error: String? = null,
+    val medicationLabels: Map<String, String> = emptyMap(),
 )

@@ -69,6 +69,7 @@ internal class TreatmentDependencies(
             caregiverId,
             olderAdultId,
             ListTreatmentsQueryHandler(treatmentCatalog),
+            ListMedicationsQueryHandler(medicationManagementRepository),
         )
 
     /** Creates medication registration for the selected adult. */

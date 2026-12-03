@@ -34,6 +34,10 @@ import com.vitahealth.tata.shared.presentation.designsystem.theme.tataTextColor
 import com.vitahealth.tata.shared.presentation.designsystem.theme.tataTonalColor
 import com.vitahealth.tata.treatment.domain.model.valueobjects.TreatmentStatus
 import com.vitahealth.tata.treatment.presentation.treatment.viewmodel.TreatmentListState
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+
+private val treatmentHourMinute = DateTimeFormatter.ofPattern("HH:mm")
 
 /**
  * Renders an immutable treatment catalog without obtaining or creating a ViewModel.
@@ -91,9 +95,10 @@ fun TreatmentListScreen(
                 }
                 plan.forEachIndexed { index, treatment ->
                     if (index > 0) HorizontalDivider(Modifier.padding(vertical = 10.dp))
-                    if (plan.size > 1) {
+                    val medicationLabel = state.medicationLabels[treatment.medicationId]
+                    if (medicationLabel != null || plan.size > 1) {
                         Text(
-                            stringResource(R.string.treatment_plan_medication_index, index + 1),
+                            medicationLabel ?: stringResource(R.string.treatment_plan_medication_index, index + 1),
                             fontWeight = FontWeight.SemiBold,
                             color = tataTextColor(),
                         )
@@ -109,7 +114,9 @@ fun TreatmentListScreen(
                     treatment.dose?.let { Text(it, color = tataTextColor()) }
                     if (treatment.scheduledTimes.isNotEmpty()) {
                         Text(
-                            treatment.scheduledTimes.joinToString(", "),
+                            treatment.scheduledTimes.joinToString(", ") { time ->
+                                runCatching { LocalTime.parse(time).format(treatmentHourMinute) }.getOrDefault(time)
+                            },
                             fontSize = 12.sp,
                             color = tataMutedColor(),
                         )
