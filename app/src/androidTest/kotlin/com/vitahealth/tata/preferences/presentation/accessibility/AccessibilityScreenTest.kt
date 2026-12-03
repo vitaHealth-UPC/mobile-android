@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -44,12 +45,9 @@ class AccessibilityScreenTest {
                 AccessibilityScreen(
                     AccessibilityUiState(preferences = preferences, isSaving = saving),
                     onBack = {},
-                    onLargeTextChange = {
+                    onTextSizeChange = {
                         clicks++
-                        preferences =
-                            preferences.copy(
-                                textSize = if (it) TextSizeLevel.LARGE else TextSizeLevel.MEDIUM
-                            )
+                        preferences = preferences.copy(textSize = it)
                     },
                     onDarkThemeChange = { preferences = preferences.copy(darkTheme = it) },
                     onHighContrastChange = { preferences = preferences.copy(highContrast = it) },
@@ -64,16 +62,19 @@ class AccessibilityScreenTest {
                 )
             }
         }
+        val title = InstrumentationRegistry.getInstrumentation().targetContext
+            .getString(R.string.accessibility_text_size_title)
+        val slider = compose.onNodeWithContentDescription(title)
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(3f) }
         val switches = compose.onAllNodes(isToggleable())
-        switches.assertCountEquals(6)
-        switches[0].assertIsOff().performClick().assertIsOn()
+        switches.assertCountEquals(5)
+        switches[0].performScrollTo().performClick().assertIsOn()
         switches[1].performScrollTo().performClick().assertIsOn()
         switches[2].performScrollTo().performClick().assertIsOn()
-        switches[3].performScrollTo().performClick().assertIsOn()
-        switches[4].performScrollTo().performClick().assertIsOff()
-        switches[5].performScrollTo().performClick().assertIsOn()
+        switches[3].performScrollTo().performClick().assertIsOff()
+        switches[4].performScrollTo().performClick().assertIsOn()
         compose.runOnIdle { saving = true }
-        switches[0].performScrollTo().assertIsNotEnabled().performClick()
+        slider.performScrollTo().assertIsNotEnabled()
         compose.runOnIdle { assertEquals(1, clicks) }
         compose.waitForIdle()
         val instrumentation = InstrumentationRegistry.getInstrumentation()

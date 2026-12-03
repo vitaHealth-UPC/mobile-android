@@ -3,6 +3,7 @@ package com.vitahealth.tata.treatment
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import com.vitahealth.tata.treatment.domain.model.valueobjects.RegimenCycle
 import com.vitahealth.tata.treatment.domain.model.valueobjects.TreatmentStatus
 import com.vitahealth.tata.treatment.presentation.treatment.ui.TreatmentRegimenDialog
 import com.vitahealth.tata.treatment.presentation.treatment.viewmodel.TreatmentLifecycleUiState
@@ -97,6 +98,32 @@ class TreatmentRegimenDialogTest {
         compose.runOnIdle {
             assertEquals(2, submissions.size)
             assertEquals(1, dismissals)
+        }
+    }
+    @Test
+    fun convertsAnIntervalIntoPrescribedTimesBeforeRemovingAnOvernightDose() {
+        val state = TreatmentLifecycleUiState(
+            "caregiver", "adult", "Rosa", "medication", "Losartan", "treatment", "Control",
+            "1 tableta", RegimenCycle.DAILY, "08:00", "Con agua", 10,
+            status = TreatmentStatus.ACTIVE,
+        )
+        var submitted: Pair<String, String>? = null
+        compose.setContent {
+            TreatmentRegimenDialog(state, {}, { _, frequency, schedule, _, _, _ ->
+                submitted = frequency to schedule
+            })
+        }
+
+        compose.onNodeWithText(RegimenCycle.DAILY).performClick()
+        compose.onNodeWithText(RegimenCycle.intervalLabel(6)).performClick()
+        compose.onNodeWithText("02:00").assertExists()
+        compose.onNodeWithText("Editar horarios según la receta").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Quitar hora 02:00").performScrollTo().performClick()
+        compose.onNodeWithText("02:00").assertDoesNotExist()
+        compose.onNodeWithText("Guardar").performClick()
+
+        compose.runOnIdle {
+            assertEquals(RegimenCycle.PRESCRIBED to "08:00, 14:00, 20:00", submitted)
         }
     }
 }

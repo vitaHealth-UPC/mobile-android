@@ -33,7 +33,7 @@ fun AccessibilityRoute(
     AccessibilityScreen(
         state = state,
         onBack = onBack,
-        onLargeTextChange = viewModel::onLargeTextChange,
+        onTextSizeChange = viewModel::onTextSizeChange,
         onDarkThemeChange = viewModel::onDarkThemeChange,
         onHighContrastChange = viewModel::onHighContrastChange,
         onReducedMotionChange = viewModel::onReducedMotionChange,

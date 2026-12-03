@@ -49,7 +49,7 @@ class InternationalizationVisualTest {
             SpanishScreen {
                 AccessibilityScreen(
                     state = AccessibilityUiState(appLanguage = language),
-                    onBack = {}, onLargeTextChange = {},
+                    onBack = {}, onTextSizeChange = {},
                     onHighContrastChange = {}, onReducedMotionChange = {},
                     onVoiceConfirmationChange = {}, onReadingAssistanceChange = {},
                     onLanguageChange = { language = language.next(); changes++ },

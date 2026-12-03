@@ -1,5 +1,8 @@
 package com.vitahealth.tata.shared.infrastructure.network
 
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.Assert.assertEquals
@@ -29,6 +32,38 @@ class ApiClientFactoryTest {
             assertEquals("Bearer account-b", b.getHeader("Authorization"))
             assertEquals(0, a.sequenceNumber)
             assertEquals(1, b.sequenceNumber)
+        }
+    }
+
+    @Test
+    fun renderReadinessProbesWithoutCredentialsAndReusesWarmState() {
+        MockWebServer().use { server ->
+            val client = OkHttpClient.Builder()
+                .addInterceptor(RenderReadinessInterceptor(server.url("/")))
+                .build()
+            server.enqueue(MockResponse().setBody("""{"status":"UP"}"""))
+            repeat(2) { server.enqueue(MockResponse().setResponseCode(201)) }
+
+            val save = Request.Builder()
+                .url(server.url("/api/v1/example"))
+                .header("Authorization", "Bearer session")
+                .post("{}".toRequestBody())
+                .build()
+
+            repeat(2) {
+                client.newCall(save).execute().use { assertEquals(201, it.code) }
+            }
+            val probe = server.takeRequest()
+            assertEquals("/actuator/health", probe.path)
+            assertEquals("GET", probe.method)
+            assertNull(probe.getHeader("Authorization"))
+            repeat(2) {
+                val write = server.takeRequest()
+                assertEquals("/api/v1/example", write.path)
+                assertEquals("POST", write.method)
+                assertEquals("Bearer session", write.getHeader("Authorization"))
+            }
+            assertEquals(3, server.requestCount)
         }
     }
 

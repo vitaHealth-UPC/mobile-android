@@ -116,13 +116,12 @@ class AccessibilityViewModel(
         }
     }
 
-    fun onLargeTextChange(enabled: Boolean) {
-        val textSize = if (enabled) TextSizeLevel.LARGE else TextSizeLevel.MEDIUM
+    fun onTextSizeChange(textSize: TextSizeLevel) {
         if (_state.value.preferences.textSize == textSize) return
         save(
             send = { updateTextSize(UpdateTextSizeCommand(userId, textSize)) },
             onSaved =
-                if (enabled) AccessibilityMessage.LargeTextSaved
+                if (textSize >= TextSizeLevel.LARGE) AccessibilityMessage.LargeTextSaved
                 else AccessibilityMessage.StandardTextSaved,
         )
     }

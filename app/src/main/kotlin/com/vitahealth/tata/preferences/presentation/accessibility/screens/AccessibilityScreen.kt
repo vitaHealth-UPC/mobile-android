@@ -15,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -31,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -59,12 +61,13 @@ import com.vitahealth.tata.shared.presentation.designsystem.theme.tataCardColor
 import com.vitahealth.tata.shared.presentation.designsystem.theme.tataPrototypeShadow
 import com.vitahealth.tata.shared.presentation.designsystem.theme.tataPrototypeTopPadding
 import com.vitahealth.tata.shared.presentation.designsystem.theme.tataTextColor
+import kotlin.math.roundToInt
 
 @Composable
 fun AccessibilityScreen(
     state: AccessibilityUiState,
     onBack: () -> Unit,
-    onLargeTextChange: (Boolean) -> Unit,
+    onTextSizeChange: (TextSizeLevel) -> Unit,
     onHighContrastChange: (Boolean) -> Unit,
     onReducedMotionChange: (Boolean) -> Unit,
     onVoiceConfirmationChange: (Boolean) -> Unit,
@@ -109,15 +112,41 @@ fun AccessibilityScreen(
             Spacer(Modifier.height(25.dp))
             SectionTitle(stringResource(R.string.accessibility_section_view))
             PreferenceGroup {
-                PreferenceRow(
-                    R.string.accessibility_large_text_title,
-                    R.string.accessibility_large_text_subtitle,
-                    state.preferences.largeTextEnabled,
-                    onLargeTextChange,
-                    !state.isSaving,
-                    R.raw.figma_access_textsize,
-                    TataLavender,
+                var draft by remember(state.preferences.textSize, state.isSaving) {
+                    mutableStateOf(state.preferences.textSize)
+                }
+                val levels = TextSizeLevel.entries
+                val title = stringResource(R.string.accessibility_text_size_title)
+                val current = stringResource(
+                    when (draft) {
+                        TextSizeLevel.SMALL -> R.string.accessibility_text_size_small
+                        TextSizeLevel.MEDIUM -> R.string.accessibility_text_size_medium
+                        TextSizeLevel.LARGE -> R.string.accessibility_text_size_large
+                        TextSizeLevel.EXTRA_LARGE -> R.string.accessibility_text_size_extra_large
+                    }
                 )
+                Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
+                    Text(title, fontWeight = FontWeight.SemiBold, color = tataTextColor())
+                    AccessText(current, 12)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("A", fontSize = 13.sp, color = tataTextColor())
+                        Slider(
+                            value = draft.ordinal.toFloat(),
+                            onValueChange = { draft = levels[it.roundToInt()] },
+                            onValueChangeFinished = {
+                                if (draft != state.preferences.textSize) onTextSizeChange(draft)
+                            },
+                            modifier = Modifier.weight(1f).semantics {
+                                contentDescription = title
+                                stateDescription = current
+                            },
+                            enabled = !state.isSaving,
+                            valueRange = 0f..levels.lastIndex.toFloat(),
+                            steps = levels.size - 2,
+                        )
+                        Text("A", fontSize = 22.sp, color = tataTextColor())
+                    }
+                }
                 RowDivider()
                 PreferenceRow(
                     R.string.accessibility_contrast_title,
@@ -287,7 +316,7 @@ private fun AccessibilityScreenPreview() {
                     message = AccessibilityMessage.LargeTextSaved,
                 ),
             onBack = {},
-            onLargeTextChange = {},
+            onTextSizeChange = {},
             onHighContrastChange = {},
             onReducedMotionChange = {},
             onVoiceConfirmationChange = {},
